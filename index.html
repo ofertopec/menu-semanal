@@ -172,6 +172,35 @@
   .meal .info > .ph { flex: none; }
   .meal .info { flex: 1; }
   .hidden { display: none !important; }
+  input[type=email], input[type=password] { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
+  body.onb > header, body.onb > main { display: none; }
+  .onb { position: fixed; inset: 0; background: var(--bg); z-index: 40; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 16px) 16px 40px; }
+  .onb-card { max-width: 520px; margin: 12px auto; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px 22px; box-shadow: var(--shadow); }
+  .onb-card h1 { font-size: 24px; margin: 6px 0 6px; letter-spacing: -.02em; }
+  .onb-card .lead { color: var(--muted); margin: 0 0 16px; }
+  .prog { height: 6px; background: var(--line); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+  .prog > i { display: block; height: 100%; background: var(--accent); }
+  .opts { display: grid; gap: 8px; }
+  .opt { display: flex; align-items: center; gap: 10px; padding: 13px 14px; border: 1.5px solid var(--line); border-radius: 12px; cursor: pointer; background: #fff; font-weight: 600; }
+  .opt input { accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+  .opt.on { border-color: var(--accent); background: var(--accent-soft); }
+  .opt small { display: block; font-weight: 400; color: var(--muted); }
+  .navbtns { display: flex; gap: 10px; margin-top: 22px; }
+  .navbtns .btn { flex: 1; }
+  .err { color: var(--warn); font-size: 14px; margin-top: 10px; min-height: 1em; }
+  .seg { display: flex; background: #efece5; border-radius: 12px; padding: 4px; margin-bottom: 14px; }
+  .seg button { flex: 1; border: 0; background: none; padding: 9px; border-radius: 9px; font: inherit; font-weight: 700; color: var(--muted); cursor: pointer; }
+  .seg button.on { background: #fff; color: var(--ink); box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+  .linkbtn { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; padding: 6px 0; }
+  .stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 12px 0; }
+  .stats > div { background: var(--accent-soft); border-radius: 12px; padding: 10px 12px; }
+  .stats .k { font-size: 12px; color: #1d5a37; font-weight: 600; }
+  .stats .v { font-size: 20px; font-weight: 800; color: #1d5a37; }
+  .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; align-items: start; }
+  .notes { margin: 8px 0 0; padding-left: 18px; font-size: 14px; } .notes li { margin-bottom: 5px; }
+  .kc { font-size: 12px; color: var(--muted); margin-top: 3px; }
+  .serv { font-size: 14px; } .serv div { padding: 6px 0; border-bottom: 1px solid var(--line); }
+  .code { font-size: 26px; font-weight: 800; letter-spacing: .18em; color: var(--accent); }
   @media print {
     header, .no-print, #view-menu, #view-recetas, #view-precios { display: none !important; }
     body { background: #fff; } .card { box-shadow: none; border: 0; }
@@ -191,6 +220,7 @@
       <button data-tab="lista"><i>🛒</i><span>Lista<b class="lg"> de compras</b></span></button>
       <button data-tab="recetas"><i>📖</i><span>Recetas</span></button>
       <button data-tab="precios"><i>💲</i><span>Precios</span></button>
+      <button data-tab="perfil"><i>👤</i><span>Perfil</span></button>
     </nav>
   </div>
 </header>
@@ -204,8 +234,8 @@
         <label class="f">Supermercado</label>
         <select id="store"></select>
         <div class="row2">
-          <div><label class="f">Presupuesto (USD)</label><input type="number" id="budget" min="5" step="1"></div>
-          <div><label class="f">Personas</label><input type="number" id="people" min="1" max="12" step="1"></div>
+          <div><label class="f" id="budgetLbl">Presupuesto (USD)</label><input type="number" id="budget" min="5" step="1"></div>
+          <div><label class="f">Menú</label><select id="mode"><option value="casa">Uno para la casa</option><option value="cada">Uno por persona</option></select></div>
         </div>
         <div class="row2">
           <div><label class="f">Días</label>
@@ -218,18 +248,15 @@
         <div class="chips" id="mcarb" style="margin-top:6px"></div>
         <h3>Desayuno: pan o tostada</h3>
         <div class="chips" id="bases"></div>
-        <h3>Desayuno: bebida</h3>
-        <div class="chips" id="bebidas"></div>
-        <h3>Sin estas proteínas</h3>
-        <div class="chips" id="evitar"></div>
-        <h3>Alérgenos a evitar</h3>
-        <div class="chips" id="alerg"></div>
+        <h3>Quiénes comen</h3>
+        <div id="whoBox" class="sub"></div>
         </details>
         <button class="btn primary block" id="gen">Crear mi menú</button>
         <button class="btn block" id="fit" style="margin-top:8px">Ajustar al presupuesto</button>
       </aside>
 
       <div>
+        <div class="chips" id="whoTabs" style="margin-bottom:12px"></div>
         <div class="summary" id="summary"></div>
         <div class="bar" id="bar"><i></i></div>
         <div id="notice"></div>
@@ -245,6 +272,7 @@
       <button class="btn" id="shareList">Compartir</button>
       <button class="btn" onclick="window.print()">Imprimir</button>
       <button class="btn" id="resetHave">Desmarcar todo</button>
+      <select id="listWho" class="hidden" style="max-width:220px"></select>
       <span class="sub">Marca lo que ya tienes en casa: sale del total. La despensa (aceite, sal, especias…) viene marcada.</span>
     </div>
     <div class="card" id="listCard"></div>
@@ -260,6 +288,9 @@
     <div class="rgrid" id="rgrid"></div>
   </section>
 
+  <!-- PERFIL -->
+  <section id="view-perfil" class="hidden"><div class="pgrid" id="perfilBox"></div></section>
+
   <!-- PRECIOS -->
   <section id="view-precios" class="hidden">
     <div class="toolbar">
@@ -271,6 +302,7 @@
   </section>
 </main>
 
+<div class="onb hidden" id="onb"><div class="onb-card" id="onbCard"></div></div>
 <div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
 <div class="toast" id="toast"></div>
 
@@ -331,9 +363,20 @@ const FOTOS = {
   "e-remolacha": "fotos/e-remolacha.jpg",
   "e-aguacate": "fotos/e-aguacate.jpg",
   "e-brocoli": "fotos/e-brocoli.jpg",
-  "e-mixta": "fotos/e-mixta.jpg"
+  "e-mixta": "fotos/e-mixta.jpg",
+  "h-yogur-avena": "fotos/h-yogur-avena.jpg",
+  "h-queso-tomate": "fotos/h-queso-tomate.jpg",
+  "h-pollo-desmechado": "fotos/h-pollo-desmechado.jpg",
+  "h-atun-tomate": "fotos/h-atun-tomate.jpg",
+  "f-guineo": "fotos/f-guineo.jpg",
+  "f-manzana": "fotos/f-manzana.jpg",
+  "f-papaya": "fotos/f-papaya.jpg",
+  "f-pina": "fotos/f-pina.jpg",
+  "f-mandarina": "fotos/f-mandarina.jpg",
+  "f-frutilla": "fotos/f-frutilla.jpg",
+  "f-yogur-fruta": "fotos/f-yogur-fruta.jpg"
 };
-const CREDITOS = {"h-revueltos": {"a": "Huangdan2060", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Hunan_cuisine,_stir-fried_tomato_with_eggs.jpg"}, "h-fritos": {"a": "E4024", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Fried_eggs_in_a_sahan.jpg"}, "h-duros": {"a": "Ramesh NG", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg"}, "h-tibios": {"a": "Kolforn (Kolforn) I'd appreciate if you could mail me (Kolfo", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:-2019-12-06_Boiled_egg_with_toasted_soliders,_Trimingham.JPG"}, "h-omelette-queso": {"a": "Philipp Michel Reichold", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Four_cheese_omelet_with_EVOO.jpg"}, "h-omelette-verduras": {"a": "TriptaG", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG"}, "h-cebollin": {"a": "Aw58", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Jajecznica_ze_szczypiorkiem_-_17.05.2026.jpg"}, "h-aguacate": {"a": "Sannidhishetty", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Avocado_Toast_with_Boiled_Eggs_%26_Berry_Seed_Bowl.jpg"}, "b-molde": {"a": "Rainer Z ...", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Toast-2.jpg"}, "b-salmas": {"a": "Dwight Burdette", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Tostitos_white_corn_Scoops.JPG"}, "b-grile": {"a": "Famartin", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:2020-05-03_09_49_02_A_sample_of_General_Mills_Cinnamon_Toast_Crunch_cereal_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg"}, "b-verde": {"a": "Edithobayaa1", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_ripped_plantain_on_display_in_Ghana.jpg"}, "b-maduro": {"a": "SandisterTei", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Charcoal_Roasted_Ripe_Plantain.jpg"}, "d-te": {"a": "Sm faysal", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:A_cup_of_black_tea_from_Srimangal_Bangladesh.jpg"}, "d-horchata": {"a": "SimonLuzuriaga", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Vaso_de_horchata_lojana.jpg"}, "d-cafe": {"a": "Andy Li", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9_con_leche_-_Perch_on_the_Pier_2026-05-07.jpg"}, "d-cafe-negro": {"a": "Julius Schorzman", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG"}, "p-seco-pollo": {"a": "Maryte Peralta", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_Pollo.jpg"}, "p-pollo-horno": {"a": "Horacio Cambeiro", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Pollo_al_horno_acompa%C3%B1ado_de_Savora_y_ensalada_rusa,_servido_en_plato_individual.jpg"}, "p-pechuga-plancha": {"a": "Ovruni", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Pollo_a_la_Plancha.jpg"}, "p-pollo-apanado": {"a": "Wiki.cullin", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Wiener_Schnitzel_-_Chicken_with_Cheese_Sauce_-_plus_Frites_and_a_Green_Salad_-_Walvis_Bay,_Namibia.jpg"}, "p-pollo-guisado": {"a": "Juan Emilio Prades Bel", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Jamoncitos_de_pollo_guisados_al_lim%C3%B3n.jpg"}, "p-carne-asada": {"a": "Missvain", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Carne_asada_at_Taqueria_La_Hacienda_-_December_2022_-_Sarah_Stierch.jpg"}, "p-bistec": {"a": "E4024", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Steak_and_onions.jpg"}, "p-seco-carne": {"a": "Diego Crespo", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo.jpg"}, "p-estofado": {"a": "Juan Emilio Prades Bel", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Plato_de_estofado_de_carne_y_patatas.jpg"}, "p-albondigas": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Alb%C3%B3ndigas_de_carne_con_arroz_blanco_y_salsa_de_tomate_picante.jpg"}, "p-picadillo": {"a": "Cary Bass", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Picadillo_and_rice.jpg"}, "p-chuleta": {"a": "Juan Emilio Prades Bel", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Chuleta_de_cerdo_cocinada_a_la_brasa_(Albarrac%C3%ADn,_Teruel).jpg"}, "p-fritada": {"a": "Agencia de Noticias ANDES", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:CUENCA_-_CIUDAD_-_GENTE_-_GASTRONOM%C3%8DA_(18136357868).jpg"}, "p-seco-chancho": {"a": "Kevinmero", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo_(gastronom%C3%ADa_Ecuatoriana).jpg"}, "p-tilapia-frita": {"a": "PapiPijuan", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Comida_de_la_Playa_de_Santa_Ver%C3%B3nica.jpg"}, "p-tilapia-plancha": {"a": "Rberchie", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Grilled_tilapia_fillet.jpg"}, "p-atun-encebollado": {"a": "Kritzolina", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_salad_with_onions_and_tuna.jpg"}, "p-tortilla-huevo": {"a": "Dr.Kerollos", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Egga_(%D8%B9%D8%AC%D8%A9_%D8%A7%D9%84%D8%A8%D9%8A%D8%B6_)_(cropped).jpg"}, "p-queso-plancha": {"a": "Hmioannou", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Grilled_Halloumi.jpg"}, "c-arroz": {"a": "Guilhem Vellut from Paris, France", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:White_rice,_Resto_des_Amis,_Montparnasse,_Paris_001.jpg"}, "c-arroz-maduro": {"a": "Globalgab", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:African_Fried_Rice_with_Fried_Plantain_and_Beef.jpg"}, "c-arroz-lenteja": {"a": "J Doll", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Lentils_And_Rice_(140491283).jpeg"}, "c-arroz-frejol": {"a": "JONAVIAG", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:IMAG-2017091615532305.jpg"}, "c-papas": {"a": "benjgibbs", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled,_floury_potatoes_(5299865427).jpg"}, "c-papas-doradas": {"a": "Punker1999", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_potatoes_in_bowl.jpg"}, "c-pure": {"a": "Renee Comet (photographer)", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:MashedPotatoes.jpg"}, "c-patacones": {"a": "Jdvillalobos", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Patacones.JPG"}, "c-maduro": {"a": "Umabruka", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Fried_dodo.jpg"}, "c-yuca": {"a": "Nubelbariloe", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled_cassava,.jpg"}, "c-mote": {"a": "Dtarazona", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:Mote_hervido_17052010.JPG"}, "e-lechuga-tomate": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Lettuce,_Tomato_and_Onion_Salad_-_Traditional_Side_Dish_for_Argentine_Asado.png"}, "e-curtido": {"a": "Fatimahope", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_onion_salad.jpg"}, "e-pepino": {"a": "Daderot", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_and_cucumber_salad_-_Boston,_MA.jpg"}, "e-col": {"a": "Johnnybam", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Large_Container_of_Shredded_Cabbage_and_Carrots_for_Coleslaw.jpg"}, "e-remolacha": {"a": "Lili Arsova", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%BB%D0%B0%D1%82%D0%B0_%D0%BC%D0%B5%D1%88%D0%B0%D0%BD%D0%B0.jpg"}, "e-aguacate": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Argentine_avocado_salad_with_tomato_and_red_bell_pepper_in_a_glass_bowl.jpg"}, "e-brocoli": {"a": "Acabashi", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Sunday_roast_vegetable_side_dish_at_The_Stag,_Little_Easton,_Essex,_England.jpg"}, "e-mixta": {"a": "Brassluff", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Salad_combined_together_and_made_on_the_plate.jpg"}};
+const CREDITOS = {"h-revueltos": {"a": "Huangdan2060", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Hunan_cuisine,_stir-fried_tomato_with_eggs.jpg"}, "h-fritos": {"a": "E4024", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Fried_eggs_in_a_sahan.jpg"}, "h-duros": {"a": "Ramesh NG", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg"}, "h-tibios": {"a": "Kolforn (Kolforn) I'd appreciate if you could mail me (Kolfo", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:-2019-12-06_Boiled_egg_with_toasted_soliders,_Trimingham.JPG"}, "h-omelette-queso": {"a": "Philipp Michel Reichold", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Four_cheese_omelet_with_EVOO.jpg"}, "h-omelette-verduras": {"a": "TriptaG", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG"}, "h-cebollin": {"a": "Aw58", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Jajecznica_ze_szczypiorkiem_-_17.05.2026.jpg"}, "h-aguacate": {"a": "Sannidhishetty", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Avocado_Toast_with_Boiled_Eggs_%26_Berry_Seed_Bowl.jpg"}, "b-molde": {"a": "Rainer Z ...", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Toast-2.jpg"}, "b-salmas": {"a": "Dwight Burdette", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Tostitos_white_corn_Scoops.JPG"}, "b-grile": {"a": "Famartin", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:2020-05-03_09_49_02_A_sample_of_General_Mills_Cinnamon_Toast_Crunch_cereal_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg"}, "b-verde": {"a": "Edithobayaa1", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_ripped_plantain_on_display_in_Ghana.jpg"}, "b-maduro": {"a": "SandisterTei", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Charcoal_Roasted_Ripe_Plantain.jpg"}, "d-te": {"a": "Sm faysal", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:A_cup_of_black_tea_from_Srimangal_Bangladesh.jpg"}, "d-horchata": {"a": "SimonLuzuriaga", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Vaso_de_horchata_lojana.jpg"}, "d-cafe": {"a": "Andy Li", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9_con_leche_-_Perch_on_the_Pier_2026-05-07.jpg"}, "d-cafe-negro": {"a": "Julius Schorzman", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG"}, "p-seco-pollo": {"a": "Maryte Peralta", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_Pollo.jpg"}, "p-pollo-horno": {"a": "Horacio Cambeiro", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Pollo_al_horno_acompa%C3%B1ado_de_Savora_y_ensalada_rusa,_servido_en_plato_individual.jpg"}, "p-pechuga-plancha": {"a": "Ovruni", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Pollo_a_la_Plancha.jpg"}, "p-pollo-apanado": {"a": "Wiki.cullin", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Wiener_Schnitzel_-_Chicken_with_Cheese_Sauce_-_plus_Frites_and_a_Green_Salad_-_Walvis_Bay,_Namibia.jpg"}, "p-pollo-guisado": {"a": "Juan Emilio Prades Bel", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Jamoncitos_de_pollo_guisados_al_lim%C3%B3n.jpg"}, "p-carne-asada": {"a": "Missvain", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Carne_asada_at_Taqueria_La_Hacienda_-_December_2022_-_Sarah_Stierch.jpg"}, "p-bistec": {"a": "E4024", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Steak_and_onions.jpg"}, "p-seco-carne": {"a": "Diego Crespo", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo.jpg"}, "p-estofado": {"a": "Juan Emilio Prades Bel", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Plato_de_estofado_de_carne_y_patatas.jpg"}, "p-albondigas": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Alb%C3%B3ndigas_de_carne_con_arroz_blanco_y_salsa_de_tomate_picante.jpg"}, "p-picadillo": {"a": "Cary Bass", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Picadillo_and_rice.jpg"}, "p-chuleta": {"a": "Juan Emilio Prades Bel", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Chuleta_de_cerdo_cocinada_a_la_brasa_(Albarrac%C3%ADn,_Teruel).jpg"}, "p-fritada": {"a": "Agencia de Noticias ANDES", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:CUENCA_-_CIUDAD_-_GENTE_-_GASTRONOM%C3%8DA_(18136357868).jpg"}, "p-seco-chancho": {"a": "Kevinmero", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo_(gastronom%C3%ADa_Ecuatoriana).jpg"}, "p-tilapia-frita": {"a": "PapiPijuan", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Comida_de_la_Playa_de_Santa_Ver%C3%B3nica.jpg"}, "p-tilapia-plancha": {"a": "Rberchie", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Grilled_tilapia_fillet.jpg"}, "p-atun-encebollado": {"a": "Kritzolina", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_salad_with_onions_and_tuna.jpg"}, "p-tortilla-huevo": {"a": "Dr.Kerollos", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Egga_(%D8%B9%D8%AC%D8%A9_%D8%A7%D9%84%D8%A8%D9%8A%D8%B6_)_(cropped).jpg"}, "p-queso-plancha": {"a": "Hmioannou", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Grilled_Halloumi.jpg"}, "c-arroz": {"a": "Guilhem Vellut from Paris, France", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:White_rice,_Resto_des_Amis,_Montparnasse,_Paris_001.jpg"}, "c-arroz-maduro": {"a": "Globalgab", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:African_Fried_Rice_with_Fried_Plantain_and_Beef.jpg"}, "c-arroz-lenteja": {"a": "J Doll", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Lentils_And_Rice_(140491283).jpeg"}, "c-arroz-frejol": {"a": "JONAVIAG", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:IMAG-2017091615532305.jpg"}, "c-papas": {"a": "benjgibbs", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled,_floury_potatoes_(5299865427).jpg"}, "c-papas-doradas": {"a": "Punker1999", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_potatoes_in_bowl.jpg"}, "c-pure": {"a": "Renee Comet (photographer)", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:MashedPotatoes.jpg"}, "c-patacones": {"a": "Jdvillalobos", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Patacones.JPG"}, "c-maduro": {"a": "Umabruka", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Fried_dodo.jpg"}, "c-yuca": {"a": "Nubelbariloe", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled_cassava,.jpg"}, "c-mote": {"a": "Dtarazona", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:Mote_hervido_17052010.JPG"}, "e-lechuga-tomate": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Lettuce,_Tomato_and_Onion_Salad_-_Traditional_Side_Dish_for_Argentine_Asado.png"}, "e-curtido": {"a": "Fatimahope", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_onion_salad.jpg"}, "e-pepino": {"a": "Daderot", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_and_cucumber_salad_-_Boston,_MA.jpg"}, "e-col": {"a": "Johnnybam", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Large_Container_of_Shredded_Cabbage_and_Carrots_for_Coleslaw.jpg"}, "e-remolacha": {"a": "Lili Arsova", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%BB%D0%B0%D1%82%D0%B0_%D0%BC%D0%B5%D1%88%D0%B0%D0%BD%D0%B0.jpg"}, "e-aguacate": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Argentine_avocado_salad_with_tomato_and_red_bell_pepper_in_a_glass_bowl.jpg"}, "e-brocoli": {"a": "Acabashi", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Sunday_roast_vegetable_side_dish_at_The_Stag,_Little_Easton,_Essex,_England.jpg"}, "e-mixta": {"a": "Brassluff", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Salad_combined_together_and_made_on_the_plate.jpg"}, "h-yogur-avena": {"a": "T.Tseng", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Fruit,_yogurt,_granola_(33887713066).jpg"}, "h-queso-tomate": {"a": "MOs810", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Insalata_Caprese_(from_Poznan).JPG"}, "h-pollo-desmechado": {"a": "El Mono Español", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tinga.jpg"}, "h-atun-tomate": {"a": "stef yau", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Open_faced_tuna_sandwich_with_cherry_tomato_and_guacamole_spread.jpg"}, "f-guineo": {"a": "Krzysztof Golik", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Bananas_on_black_background_02.jpg"}, "f-manzana": {"a": "Abhijit Tembhekar from Mumbai, India", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Red_Apple.jpg"}, "f-papaya": {"a": "Evening42", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Papaya_cubes.jpg"}, "f-pina": {"a": "Judgefloro", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:1611Del_Monte_Pineapple_Chunks_02.jpg"}, "f-mandarina": {"a": "Jacek Halicki", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:2023_Mandarynki.jpg"}, "f-frutilla": {"a": "Hayan Alhasan", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Bowl_of_fresh_strawberries_on_a_tray.jpg"}, "f-yogur-fruta": {"a": "Jumbocombo0811", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Yogurt_fruit_bowl.jpg"}};
 /*FOTOS-FIN*/
 </script>
 <script>
@@ -384,6 +427,7 @@ const INGREDIENTES = {
   huevo:     { n: 'Huevos',                       s: S.L, u: 'u', pk: 30, pl: 'cubeta 30 u', pr: 4.49, ru: 'u' },
   queso:     { n: 'Queso fresco',                 s: S.L, u: 'g', pk: 500, pl: '500 g', pr: 3.64, a: ['lacteos'] },
   leche:     { n: 'Leche',                        s: S.L, u: 'ml', pk: 1000, pl: 'litro', pr: 1.05, a: ['lacteos'] },
+  yogur:     { n: 'Yogur natural sin azúcar',     s: S.L, u: 'g', pk: 1000, pl: 'envase 1 kg', pr: 3.19, a: ['lacteos'] },
   mantequilla:{ n: 'Mantequilla',                 s: S.L, u: 'g', pk: 250, pl: '250 g', pr: 2.60, a: ['lacteos'], ru: 'cda', rf: 14 },
   // Frutas y verduras
   papa:      { n: 'Papa chola',                   s: S.F, u: 'g', pk: 1500, pl: 'funda 1,5 kg', pr: 1.74 },
@@ -404,10 +448,18 @@ const INGREDIENTES = {
   aguacate:  { n: 'Aguacate',                     s: S.F, u: 'u', pk: 3, pl: 'funda 3 u', pr: 0.99, ru: 'u' },
   limon:     { n: 'Limón sutil',                  s: S.F, u: 'u', pk: 25, pl: 'funda 1,2 kg', pr: 0.99, ru: 'u' },
   cilantro:  { n: 'Cilantro',                     s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 0.63, ru: 'atado' },
+  // Frutas (precios estimados: corrígelos en "Precios")
+  guineo:    { n: 'Guineo',                       s: S.F, u: 'u', pk: 6, pl: 'funda 6 u', pr: 0.99, ru: 'u' },
+  manzana:   { n: 'Manzana',                      s: S.F, u: 'u', pk: 6, pl: 'funda 6 u', pr: 2.49, ru: 'u' },
+  papaya:    { n: 'Papaya',                       s: S.F, u: 'u', pk: 1, pl: 'u', pr: 1.79, ru: 'u' },
+  pina:      { n: 'Piña',                         s: S.F, u: 'u', pk: 1, pl: 'u', pr: 1.49, ru: 'u' },
+  mandarina: { n: 'Mandarina',                    s: S.F, u: 'u', pk: 12, pl: 'funda 12 u', pr: 1.99, ru: 'u' },
+  frutilla:  { n: 'Frutillas',                    s: S.F, u: 'g', pk: 500, pl: 'tarrina 500 g', pr: 2.29 },
   // Granos y abarrotes
   arroz:     { n: 'Arroz',                        s: S.G, u: 'g', pk: 2000, pl: 'funda 2 kg', pr: 2.99 },
   lenteja:   { n: 'Lenteja',                      s: S.G, u: 'g', pk: 454, pl: 'funda 454 g', pr: 1.50 },
   frejol:    { n: 'Fréjol rojo cocido',           s: S.G, u: 'g', pk: 425, pl: 'lata 425 g', pr: 1.35 },
+  avena:     { n: 'Avena en hojuelas',            s: S.G, u: 'g', pk: 500, pl: 'funda 500 g', pr: 1.45, a: ['gluten'] },
   mote:      { n: 'Mote pelado',                  s: S.G, u: 'g', pk: 500, pl: 'funda 500 g', pr: 0.90 },
   // Panadería y tostadas
   panmolde:  { n: 'Pan de molde integral',        s: S.B, u: 'u', pk: 20, pl: 'funda 20 rebanadas', pr: 1.89, a: ['gluten'], ru: 'rebanada' },
@@ -427,6 +479,24 @@ const INGREDIENTES = {
   harina:    { n: 'Harina de trigo',              s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 1.25, desp: 1, a: ['gluten'], ru: 'cda', rf: 10 },
   pasta:     { n: 'Pasta de tomate',              s: S.D, u: 'g', pk: 200, pl: 'sachet 200 g', pr: 0.85, desp: 1, ru: 'cda', rf: 15 },
 };
+
+// Valor nutricional aproximado (kcal, g de proteína): por 100 g/ml, o por unidad si se cuenta en u/atado.
+// Referencia: tablas USDA / INCAP. Las carnes con hueso van "tal como se compran".
+const NUT = {
+  muslo: [160, 13], pierna: [150, 13], pechuga: [120, 23], molida: [230, 18], pulpa: [140, 21], bistec: [160, 21],
+  chuleta: [200, 17], cerdo: [190, 19], tilapia: [96, 20], atun: [110, 25], huevo: [72, 6.3], queso: [270, 17],
+  leche: [60, 3.2], yogur: [60, 3.5], mantequilla: [717, 0.9], papa: [77, 2], verde: [300, 3], maduro: [280, 2.5],
+  yuca: [160, 1.4], tomate: [18, 0.9], cebolla: [40, 1.1], cblanca: [45, 2], pimiento: [30, 1.3], lechuga: [60, 5],
+  pepino: [15, 0.7], zanahoria: [41, 0.9], col: [250, 13], remolacha: [43, 1.6], brocoli: [136, 11], vainita: [31, 1.8],
+  aguacate: [320, 4], limon: [12, 0.3], cilantro: [23, 2], guineo: [105, 1.3], manzana: [95, 0.5], papaya: [650, 7],
+  pina: [450, 5], mandarina: [47, 0.7], frutilla: [32, 0.7], arroz: [360, 7], lenteja: [350, 25], frejol: [110, 7],
+  avena: [380, 13], mote: [120, 3], panmolde: [70, 3.5], salmas: [420, 8], grile: [410, 11], te: [0, 0], horchata: [0, 0],
+  cafe: [350, 12], aceite: [810, 0], sal: [0, 0], azucar: [400, 0], ajo: [4, 0.2], comino: [375, 18], achiote: [800, 0],
+  harina: [364, 10], pasta: [82, 4.3],
+};
+const perUnit = (iid) => !['g', 'ml'].includes(INGREDIENTES[iid].u);
+const kcalOf = (iid, q) => (NUT[iid] ? NUT[iid][0] * (perUnit(iid) ? q : q / 100) : 0);
+const protOf = (iid, q) => (NUT[iid] ? NUT[iid][1] * (perUnit(iid) ? q : q / 100) : 0);
 
 // Partes de plato. k: huevo | base | bebida | prot | carb | ens
 // Cantidades POR PERSONA. p: tipo de proteína · t: minutos · cb: carbohidratos que mejor le van
@@ -457,6 +527,20 @@ const PARTES = [
   { id: 'h-aguacate', k: 'huevo', n: 'Huevos duros con aguacate', t: 12,
     i: { huevo: 2, aguacate: 0.33, limon: 0.2, sal: 1 },
     s: ['Cocina los huevos 10 min y pélalos.', 'Sirve con aguacate en tajadas, limón y sal.'] },
+
+  // Solo salen si alguien de la casa no come huevo
+  { id: 'h-yogur-avena', k: 'huevo', alt: 1, n: 'Yogur natural con avena y guineo', t: 3,
+    i: { yogur: 180, avena: 30, guineo: 0.5 },
+    s: ['Sirve el yogur en un plato hondo.', 'Agrega la avena y el guineo en rodajas.'] },
+  { id: 'h-queso-tomate', k: 'huevo', alt: 1, n: 'Queso fresco con tomate y aguacate', t: 5,
+    i: { queso: 70, tomate: 60, aguacate: 0.2, sal: 0.5 },
+    s: ['Corta el queso en tajadas y el tomate en rodajas.', 'Sirve con el aguacate en láminas y una pizca de sal.'] },
+  { id: 'h-pollo-desmechado', k: 'huevo', alt: 1, n: 'Pollo desmechado con tomate', t: 25,
+    i: { pechuga: 80, tomate: 50, cebolla: 15, ajo: 0.5, aceite: 3, sal: 1 },
+    s: ['Cocina la pechuga en agua con sal y ajo 15 min y desmenúzala.', 'Sofríe la cebolla y el tomate picados 3 min y mezcla con el pollo.'] },
+  { id: 'h-atun-tomate', k: 'huevo', alt: 1, n: 'Atún con tomate y limón', t: 5,
+    i: { atun: 70, tomate: 50, limon: 0.2, aceite: 2, sal: 0.5 },
+    s: ['Escurre el atún y mézclalo con el tomate picado, limón, un chorrito de aceite y sal.'] },
 
   // ---------- DESAYUNO: PAN / TOSTADA ----------
   { id: 'b-molde', k: 'base', n: 'Pan de molde tostado', t: 3, i: { panmolde: 2 },
@@ -563,6 +647,15 @@ const PARTES = [
   { id: 'c-mote', k: 'carb', n: 'Mote', t: 15, i: { mote: 100, sal: 1 },
     s: ['Calienta el mote en agua con sal 10 min y escúrrelo.'] },
 
+  // ---------- REFRIGERIO: FRUTA ----------
+  { id: 'f-guineo', k: 'fruta', n: 'Guineo', t: 0, i: { guineo: 1 }, s: ['Un guineo entero.'] },
+  { id: 'f-manzana', k: 'fruta', n: 'Manzana', t: 0, i: { manzana: 1 }, s: ['Lava la manzana y cómela con cáscara.'] },
+  { id: 'f-papaya', k: 'fruta', n: 'Papaya con limón', t: 3, i: { papaya: 0.12, limon: 0.1 }, s: ['Corta una tajada de papaya en cubos y ponle unas gotas de limón.'] },
+  { id: 'f-pina', k: 'fruta', n: 'Piña en trozos', t: 5, i: { pina: 0.15 }, s: ['Pela la piña y corta una tajada en trozos.'] },
+  { id: 'f-mandarina', k: 'fruta', n: 'Mandarinas', t: 0, i: { mandarina: 2 }, s: ['Dos mandarinas.'] },
+  { id: 'f-frutilla', k: 'fruta', n: 'Frutillas', t: 3, i: { frutilla: 150 }, s: ['Lava las frutillas y quítales el tallo.'] },
+  { id: 'f-yogur-fruta', k: 'fruta', n: 'Yogur natural con fruta picada', t: 4, i: { yogur: 150, papaya: 0.06, guineo: 0.3 }, s: ['Sirve el yogur con la fruta picada encima.'] },
+
   // ---------- ENSALADAS ----------
   { id: 'e-lechuga-tomate', k: 'ens', n: 'Ensalada de lechuga y tomate', t: 5, i: { lechuga: 0.2, tomate: 60, limon: 0.3, aceite: 3, sal: 1 },
     s: ['Lava y corta la lechuga y el tomate; aliña con limón, sal y aceite.'] },
@@ -583,36 +676,252 @@ const PARTES = [
 ];
 
 const P = Object.fromEntries(PARTES.map((x) => [x.id, x]));
-const KINDS = { huevo: 'Huevos', base: 'Pan / tostada', bebida: 'Bebida', prot: 'Proteína', carb: 'Carbohidrato', ens: 'Ensalada' };
-const KICON = { huevo: '🍳', base: '🍞', bebida: '☕', prot: '🍗', carb: '🍚', ens: '🥗' };
-const COMIDAS = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda' };
+const KINDS = { huevo: 'Huevos', base: 'Pan / tostada', bebida: 'Bebida', prot: 'Proteína', carb: 'Carbohidrato', ens: 'Ensalada', fruta: 'Fruta' };
+const KICON = { huevo: '🍳', base: '🍞', bebida: '☕', prot: '🍗', carb: '🍚', ens: '🥗', fruta: '🍎' };
+const COMIDAS = { desayuno: 'Desayuno', refrigerio: 'Refrigerio', almuerzo: 'Almuerzo', merienda: 'Merienda' };
+// Etiquetas de salud de cada preparación
+const TAGS = {
+  fr: ['h-fritos', 'p-pollo-apanado', 'p-fritada', 'p-tilapia-frita', 'c-patacones', 'c-arroz-maduro'], // frituras
+  gi: ['b-maduro', 'c-maduro', 'c-arroz-maduro', 'c-pure'],                                         // suben rápido el azúcar
+  sodio: ['p-queso-plancha'], crudo: ['h-tibios'], leg: ['c-arroz-lenteja', 'c-arroz-frejol'],
+};
+for (const [t, ids] of Object.entries(TAGS)) for (const id of ids) P[id][t] = 1;
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-const DELIVERY = { desayuno: 3, almuerzo: 4, merienda: 4 }; // USD aprox. por persona: almuerzo del día / merienda de la esquina
-const partsOf = (m, s = st.settings) => m === 'desayuno' ? ['huevo', 'base', 'bebida'] : m === 'almuerzo' ? ['prot', 'carb', 'ens'] : (s.mcarb ? ['prot', 'carb', 'ens'] : ['prot', 'ens']);
+const DELIVERY = { desayuno: 3, refrigerio: 1, almuerzo: 4, merienda: 4 }; // USD aprox. por persona: almuerzo del día / merienda de la esquina
+const partsOf = (m, s = st.settings) => m === 'desayuno' ? ['huevo', 'base', 'bebida'] : m === 'refrigerio' ? ['fruta'] : m === 'almuerzo' ? ['prot', 'carb', 'ens'] : (s.mcarb ? ['prot', 'carb', 'ens'] : ['prot', 'ens']);
 // porción según la comida (la merienda es más ligera)
 const FACTOR = { merienda: { prot: 0.85, carb: 0.6 } };
 const fac = (m, k) => (FACTOR[m] && FACTOR[m][k]) || 1;
 
-const LS = 'menuSemanal.v2';
+// =====================================================================
+// Nutrición por persona
+// Calorías: fórmula de Mifflin-St Jeor × nivel de actividad, ajustada al objetivo.
+// Proteína: 1,2 g/kg (salud), 1,6 g/kg (bajar de peso), 1,8 g/kg (ganar músculo).
+// Plato: medio plato de verduras, un cuarto de proteína, un cuarto de carbohidrato.
+// OMS: 400 g de frutas y verduras al día, menos de 5 g de sal, poca azúcar y pocas frituras.
+// =====================================================================
+const ACT = {
+  sed: { n: 'Paso casi todo el día sentado', f: 1.2 },
+  lig: { n: 'Camino o me muevo algo (ejercicio 1–3 días)', f: 1.375 },
+  mod: { n: 'Hago ejercicio 3–5 días por semana', f: 1.55 },
+  alta: { n: 'Ejercicio fuerte casi a diario o trabajo físico', f: 1.725 },
+};
+const OBJ = { bajar: 'Bajar de peso', mantener: 'Mantener mi peso', musculo: 'Ganar músculo', sano: 'Solo comer más sano' };
+const SALUD = {
+  diabetes: 'Diabetes o azúcar alta', presion: 'Presión alta', colesterol: 'Colesterol o triglicéridos altos',
+  gastritis: 'Gastritis o colon irritable', acido: 'Ácido úrico alto', embarazo: 'Embarazo', lactancia: 'Dando de lactar',
+};
+const ALERG = { gluten: 'Gluten (celiaquía)', lacteos: 'Lácteos (lactosa)', pescado: 'Pescado', huevo: 'Huevo' };
+const NOGUSTA = {
+  Proteínas: { pollo: ['Pollo', ['muslo', 'pierna', 'pechuga']], res: ['Carne de res', ['molida', 'pulpa', 'bistec']], cerdo: ['Cerdo', ['chuleta', 'cerdo']],
+    tilapia: ['Pescado', ['tilapia']], atun: ['Atún', ['atun']], queso: ['Queso', ['queso']] },
+  Acompañantes: { papa: ['Papa', ['papa']], yuca: ['Yuca', ['yuca']], verde: ['Verde', ['verde']], maduro: ['Maduro', ['maduro']], mote: ['Mote', ['mote']],
+    lenteja: ['Lenteja', ['lenteja']], frejol: ['Fréjol', ['frejol']], pan: ['Pan', ['panmolde', 'grile']] },
+  Verduras: { cebolla: ['Cebolla', ['cebolla', 'cblanca']], tomate: ['Tomate', ['tomate']], pimiento: ['Pimiento', ['pimiento']], cilantro: ['Cilantro', ['cilantro']],
+    zanahoria: ['Zanahoria', ['zanahoria']], remolacha: ['Remolacha', ['remolacha']], brocoli: ['Brócoli', ['brocoli']], vainita: ['Vainita', ['vainita']],
+    col: ['Col', ['col']], pepino: ['Pepino', ['pepino']], aguacate: ['Aguacate', ['aguacate']], lechuga: ['Lechuga', ['lechuga']] },
+  Frutas: { guineo: ['Guineo', ['guineo']], manzana: ['Manzana', ['manzana']], papaya: ['Papaya', ['papaya']], pina: ['Piña', ['pina']],
+    mandarina: ['Mandarina', ['mandarina']], frutilla: ['Frutilla', ['frutilla']], leche: ['Leche y yogur', ['leche', 'yogur']] },
+};
+const NOGUSTA_FLAT = Object.assign({}, ...Object.values(NOGUSTA));
+const BEBIDAS = { te: ['Té', ['d-te']], cafe: ['Café', ['d-cafe', 'd-cafe-negro']], horchata: ['Agüita de horchata', ['d-horchata']] };
+// gramos por unidad, para saber si un ingrediente pesa en el plato
+const GRAMOS = { huevo: 50, verde: 250, maduro: 250, cblanca: 150, pimiento: 150, lechuga: 400, col: 1000, brocoli: 400, aguacate: 200, limon: 40,
+  cilantro: 100, guineo: 120, manzana: 150, papaya: 1500, pina: 1000, mandarina: 80, panmolde: 30, te: 2, horchata: 3, ajo: 4 };
+const gramsOf = (iid, q) => (perUnit(iid) ? q * (GRAMOS[iid] || 50) : q);
+
+const NUTP = {};
+function partNut(id) {
+  if (NUTP[id]) return NUTP[id];
+  const x = P[id]; let k = 0, p = 0, g = 0;
+  for (const [iid, q] of Object.entries(x.i)) { k += kcalOf(iid, q); p += protOf(iid, q); g += gramsOf(iid, q); }
+  return (NUTP[id] = { k, p, g });
+}
+
+function nutOf(mem) {
+  const h = mem.alt / 100, imc = mem.peso / (h * h);
+  const bmr = 10 * mem.peso + 6.25 * mem.alt - 5 * mem.edad + (mem.sexo === 'h' ? 5 : -161);
+  const tdee = bmr * (ACT[mem.act] || ACT.sed).f;
+  const salud = mem.salud || [];
+  const preg = salud.includes('embarazo') || salud.includes('lactancia');
+  const adulto = mem.edad >= 18;
+  let kcal = tdee; const notas = [];
+  if (mem.obj === 'bajar' && adulto && !preg) {
+    kcal = Math.max(tdee * 0.8, mem.sexo === 'h' ? 1500 : 1200);
+    notas.push('Comes unas ' + Math.round(tdee - kcal) + ' kcal menos de lo que gastas: se baja de forma segura, unos 0,5 kg por semana.');
+  } else if (mem.obj === 'bajar') notas.push(preg ? 'En embarazo o lactancia no se hace dieta para bajar de peso: el plan te da lo que necesitas.' : 'En menores de 18 no se baja de calorías: el plan busca comer sano y crecer bien.');
+  if (mem.obj === 'musculo') { kcal = tdee * 1.1; notas.push('Un poco más de calorías y proteína para ganar músculo: acompáñalo con ejercicio de fuerza.'); }
+  if (salud.includes('embarazo')) kcal += 300;
+  if (salud.includes('lactancia')) kcal += 400;
+  const pesoRef = imc > 30 ? 27 * h * h : mem.peso;
+  const gkg = mem.obj === 'musculo' ? 1.8 : (mem.obj === 'bajar' && adulto && !preg) ? 1.6 : 1.2;
+  const prot = Math.min(pesoRef * gkg, pesoRef * 2);
+  const imcTxt = imc < 18.5 ? 'bajo peso' : imc < 25 ? 'peso saludable' : imc < 30 ? 'sobrepeso' : 'obesidad';
+  if (salud.includes('diabetes')) notas.push('Diabetes: porciones de carbohidrato más pequeñas, sin maduro ni puré, bebidas sin azúcar y fruta entera (no en jugo).');
+  if (salud.includes('presion')) notas.push('Presión alta: sírvete antes de poner la sal final, sin queso salado y sin salero en la mesa (menos de 1 cucharadita de sal al día).');
+  if (salud.includes('colesterol')) notas.push('Colesterol: nada frito, más pescado, menestras y verduras.');
+  if (salud.includes('gastritis')) notas.push('Gastritis: sin frituras, sin café y sin cebolla cruda con limón; come a la misma hora y sin saltarte comidas.');
+  if (salud.includes('acido')) notas.push('Ácido úrico: sin carne de res ni atún; toma mucha agua.');
+  if (preg) notas.push('Embarazo o lactancia: sin huevos tibios (yema cruda). Lleva tus controles médicos: este plan no los reemplaza.');
+  if (!adulto) notas.push('Para menores de 18 este test es una referencia: lo ideal es que lo revise un pediatra.');
+  return { bmr, tdee, kcal: Math.round(kcal), prot: Math.round(prot), imc, imcTxt, agua: Math.round(mem.peso * 35 / 250) / 4, notas };
+}
+
+// ¿Puede comer esta persona esta preparación?
+function dislikeHit(x, mem) {
+  const total = partNut(x.id).g || 1; const name = x.n.toLowerCase();
+  for (const key of mem.no || []) {
+    const e = NOGUSTA_FLAT[key]; if (!e) continue;
+    const ids = e[1].filter((iid) => x.i[iid] != null); if (!ids.length) continue;
+    const g = ids.reduce((a, iid) => a + gramsOf(iid, x.i[iid]), 0);
+    if (g / total >= 0.2 || name.includes(e[0].toLowerCase())) return { key, main: true };
+    return { key, main: false };
+  }
+  return null;
+}
+function condHit(x, mem) {
+  const s = mem.salud || [];
+  if (s.includes('diabetes') && x.gi) return 'diabetes';
+  if (s.includes('presion') && x.sodio) return 'presion';
+  if (s.includes('colesterol') && x.fr) return 'colesterol';
+  if (s.includes('gastritis') && (x.fr || ['d-cafe', 'd-cafe-negro', 'e-curtido', 'p-atun-encebollado'].includes(x.id))) return 'gastritis';
+  if (s.includes('acido') && (x.p === 'res' || x.id === 'p-atun-encebollado')) return 'acido';
+  if ((s.includes('embarazo') || s.includes('lactancia')) && x.crudo) return 'embarazo';
+  if (mem.nofrito && x.fr) return 'nofrito';
+  return null;
+}
+function allowedFor(x, mem) {
+  const al = mem.alerg || [];
+  if (al.includes('huevo') && x.i.huevo != null) return false;
+  for (const iid of Object.keys(x.i)) if ((INGREDIENTES[iid].a || []).some((a) => al.includes(a))) return false;
+  if (condHit(x, mem)) return false;
+  const d = dislikeHit(x, mem); if (d && d.main) return false;
+  if (x.k === 'bebida' && (mem.bebidas || []).length && !mem.bebidas.some((b) => BEBIDAS[b][1].includes(x.id))) return false;
+  return true;
+}
+// Notas de la receta: ingredientes que alguien no quiere pero que solo van como condimento
+function mealNotes(sl) {
+  const out = [];
+  for (const mem of eaters()) {
+    if (mem.std) continue;
+    for (const id of Object.values(sl.x)) {
+      const d = dislikeHit(P[id], mem);
+      if (d && !d.main) out.push(`A ${mem.nombre} no le gusta ${NOGUSTA_FLAT[d.key][0].toLowerCase()}: sepárale su porción antes de agregarlo o pónselo aparte.`);
+    }
+    if ((mem.salud || []).includes('presion')) out.push(`${mem.nombre} (presión alta): sírvele antes de poner la sal final.`);
+    if ((mem.salud || []).includes('diabetes') && sl.m === 'desayuno') out.push(`${mem.nombre} (diabetes): su bebida sin azúcar.`);
+  }
+  return [...new Set(out)];
+}
+
+// Quiénes comen el menú que se está viendo
+const STD = { id: 'std', std: true, nombre: 'Persona' };
+function eaters(o = st) {
+  const ms = Object.values(o.members);
+  if (!ms.length) return [STD, { ...STD, id: 'std2' }];
+  if (o.mode === 'cada') { const m = o.members[curKey(o)]; return m ? [m] : ms; }
+  return ms;
+}
+const NUTM = new Map();
+const memNut = (mem) => { const k = JSON.stringify(mem); if (!NUTM.has(k)) NUTM.set(k, nutOf(mem)); return NUTM.get(k); };
+const SHARE = { desayuno: 0.25, refrigerio: 0.12, almuerzo: 0.38, merienda: 0.25 };
+function shareOf(m) {
+  if (m === 'refrigerio') return SHARE.refrigerio;
+  return SHARE[m] + (st.settings.comidas.includes('refrigerio') ? 0 : SHARE.refrigerio / 3);
+}
+// Cuántas porciones (respecto a la receta base) le tocan a esta persona en esta comida
+const PORC = new Map();
+function porc(mem, sl) {
+  if (mem.std) return { prot: fac(sl.m, 'prot'), carb: fac(sl.m, 'carb') };
+  const key = mem.id + '|' + sl.m + '|' + Object.values(sl.x).join(',') + '|' + st.settings.comidas.length + '|' + (mem.peso + mem.obj + mem.act + (mem.salud || []).join());
+  if (PORC.has(key)) return PORC.get(key);
+  const T = memNut(mem); const sh = shareOf(sl.m);
+  const tk = T.kcal * sh, tp = T.prot * sh;
+  const pk = sl.x.prot ? 'prot' : sl.x.huevo ? 'huevo' : null;
+  const ck = sl.x.carb ? 'carb' : sl.x.base ? 'base' : null;
+  let fixK = 0, fixP = 0;
+  for (const [k, id] of Object.entries(sl.x)) if (k !== pk && k !== ck && P[id]) { fixK += partNut(id).k; fixP += partNut(id).p; }
+  const r = {};
+  if (pk) {
+    const pn = partNut(sl.x[pk]); const cp = ck ? partNut(sl.x[ck]).p : 0;
+    r[pk] = Math.max(0.7, (tp - fixP - cp) / (pn.p || 1));
+  }
+  const cap = pk === 'huevo' ? 1.5 : 1.7; // máx. 3 huevos
+  if (pk) r[pk] = Math.min(cap, r[pk]);
+  if (ck) {
+    const cn = partNut(sl.x[ck]); const used = fixK + (pk ? r[pk] * partNut(sl.x[pk]).k : 0);
+    let cf = Math.min(2, Math.max(0.4, (tk - used) / (cn.k || 1)));
+    if ((mem.salud || []).includes('diabetes')) cf = Math.min(cf * 0.8, 1.1);
+    r[ck] = cf;
+  }
+  // si todavía faltan calorías, sube la proteína (sin pasarse del tope)
+  if (pk) {
+    const tot = fixK + r[pk] * partNut(sl.x[pk]).k + (ck ? r[ck] * partNut(sl.x[ck]).k : 0);
+    if (tot < tk) r[pk] = Math.min(cap, r[pk] + Math.min(0.15, (tk - tot) / (partNut(sl.x[pk]).k || 1)));
+  }
+  PORC.set(key, r);
+  return r;
+}
+const portion = (mem, sl, k) => (porc(mem, sl)[k] || 1);
+function mealNut(mem, sl) {
+  let k = 0, p = 0;
+  for (const [kk, id] of Object.entries(sl.x)) if (P[id]) { const f = portion(mem, sl, kk); k += f * partNut(id).k; p += f * partNut(id).p; }
+  return { k, p };
+}
+
+
+const LS = 'menuSemanal.v3';
 const $ = (s) => document.querySelector(s);
 
 // ---------- Estado ----------
+// Un "hogar" guarda los tests de sus personas, los ajustes y los menús. Con cuenta se sincroniza en la nube.
 const DEFAULT = {
-  settings: { store: 'megamaxi', budget: 55, people: 2, days: 7, comidas: ['desayuno', 'almuerzo', 'merienda'], maxTime: 999, evitar: [], alerg: [], mcarb: false, bases: ['b-molde', 'b-salmas', 'b-grile'], bebidas: ['d-te', 'd-horchata'] },
-  plan: [],   // [{ d, m, x: { huevo|base|bebida|prot|carb|ens: parteId }, lock }]
-  have: {}, prices: {}, history: [],
+  settings: { store: 'megamaxi', budget: 55, days: 7, comidas: ['desayuno', 'refrigerio', 'almuerzo', 'merienda'], maxTime: 999, mcarb: false, bases: ['b-molde', 'b-salmas', 'b-grile'] },
+  mode: 'casa',     // 'casa' = un menú para todos · 'cada' = un menú por persona
+  members: {},      // { id: respuestas del test }
+  plans: { casa: [] }, // [{ d, m, x: { huevo|base|bebida|prot|carb|ens|fruta: parteId }, lock }]
+  have: {}, prices: {}, history: [], updatedAt: 0,
 };
-let st = load();
+const ui = { who: null, listAll: false };
+function normalize(raw = {}) {
+  const d = structuredClone(DEFAULT);
+  Object.assign(d, raw);
+  d.settings = { ...DEFAULT.settings, ...(raw.settings || {}) };
+  d.plans = { casa: [], ...(raw.plans || {}) };
+  d.members = raw.members || {}; d.have = raw.have || {}; d.prices = raw.prices || {}; d.history = raw.history || [];
+  return attachPlan(d);
+}
+// st.plan apunta al menú que se está viendo (el de la casa o el de la persona elegida)
+function attachPlan(o) {
+  Object.defineProperty(o, 'plan', { get() { return (o.plans[curKey(o)] ||= []); }, set(v) { o.plans[curKey(o)] = v; }, enumerable: false, configurable: true });
+  return o;
+}
+function curKey(o = st) {
+  if (o.mode !== 'cada') return 'casa';
+  const ids = Object.keys(o.members);
+  return ui.who && o.members[ui.who] ? ui.who : (ids[0] || 'casa');
+}
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(LS));
-    if (raw) return { ...DEFAULT, ...raw, settings: { ...DEFAULT.settings, ...raw.settings } };
-    const v1 = JSON.parse(localStorage.getItem('menuSemanal.v1'));
-    if (v1 && v1.settings) { const d = structuredClone(DEFAULT); d.settings.people = v1.settings.people || 2; return d; }
+    if (raw) return normalize(raw);
+    const v2 = JSON.parse(localStorage.getItem('menuSemanal.v2'));
+    if (v2) {
+      const d = normalize({ have: v2.have, prices: v2.prices });
+      const o = v2.settings || {};
+      for (const k of ['store', 'budget', 'days', 'maxTime', 'mcarb', 'bases']) if (o[k] != null) d.settings[k] = o[k];
+      return d;
+    }
   } catch (e) { /* ignore */ }
-  return structuredClone(DEFAULT);
+  return normalize();
 }
-const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* sin almacenamiento */ } };
+let st = load();
+let saveHook = null; // la nube se engancha aquí
+const save = () => {
+  st.updatedAt = Date.now();
+  try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* sin almacenamiento */ }
+  if (saveHook) saveHook(st);
+};
 
 // ---------- Precios y costos ----------
 const round2 = (n) => Math.round(n * 100) / 100;
@@ -622,19 +931,25 @@ function price(id) {
   if (o && o[id] != null) return o[id];
   return round2(INGREDIENTES[id].pr * SUPERMERCADOS[st.settings.store].f);
 }
-function partCost(id, m) { // costo proporcional por persona
-  const x = P[id]; const f = fac(m, x.k); let c = 0;
+function partCost(id, m, f = fac(m, P[id].k)) { // costo proporcional de una porción
+  const x = P[id]; let c = 0;
   for (const [iid, q] of Object.entries(x.i)) if (!INGREDIENTES[iid].desp) c += (q * f / INGREDIENTES[iid].pk) * price(iid);
   return c;
 }
-const plateCost = (sl) => Object.values(sl.x).reduce((a, id) => a + partCost(id, sl.m), 0);
+// costo promedio por persona de una comida, con la porción de cada quien
+function plateCost(sl) {
+  const es = eaters(); let c = 0;
+  for (const e of es) for (const [k, id] of Object.entries(sl.x)) if (P[id]) c += partCost(id, sl.m, portion(e, sl, k));
+  return c / es.length;
+}
 const isHave = (id) => (st.have[id] != null ? st.have[id] : !!INGREDIENTES[id].desp);
 
 function needOf(plan) {
-  const need = {}; const n = st.settings.people;
-  for (const sl of plan) for (const id of Object.values(sl.x)) {
-    if (!id || !P[id]) continue; const f = fac(sl.m, P[id].k);
-    for (const [iid, q] of Object.entries(P[id].i)) need[iid] = (need[iid] || 0) + q * f * n;
+  const need = {}; const es = eaters();
+  for (const sl of plan) for (const [k, id] of Object.entries(sl.x)) {
+    if (!id || !P[id]) continue;
+    let f = 0; for (const e of es) f += portion(e, sl, k);
+    for (const [iid, q] of Object.entries(P[id].i)) need[iid] = (need[iid] || 0) + q * f;
   }
   return need;
 }
@@ -659,14 +974,30 @@ const usedTotal = (plan = st.plan) => buildList(plan).filter((it) => !isHave(it.
 function allowed(x, m) {
   const s = st.settings;
   if (x.t > s.maxTime) return false;
-  if (x.k === 'prot' && s.evitar.includes(x.p)) return false;
   if (x.k === 'prot' && m && x.m && !x.m.includes(m)) return false;
   if (x.k === 'base' && !s.bases.includes(x.id)) return false;
-  if (x.k === 'bebida' && !s.bebidas.includes(x.id)) return false;
-  for (const iid of Object.keys(x.i)) if ((INGREDIENTES[iid].a || []).some((a) => s.alerg.includes(a))) return false;
-  return true;
+  return eaters().every((e) => e.std || allowedFor(x, e));
 }
-const candidates = (k, m) => PARTES.filter((x) => x.k === k && allowed(x, m));
+function candidates(k, m) {
+  let c = PARTES.filter((x) => x.k === k && allowed(x, m));
+  if (k === 'huevo') { const eggs = c.filter((x) => !x.alt); if (eggs.length) c = eggs; }
+  if (k === 'base' && !c.length) c = PARTES.filter((x) => x.k === 'base' && eaters().every((e) => e.std || allowedFor(x, e)));
+  if (k === 'bebida' && !c.length) c = PARTES.filter((x) => x.k === 'bebida' && eaters().every((e) => e.std || condHit(x, e) == null));
+  return c;
+}
+// Reglas semanales de nutricionista: pescado al menos 1 vez, menestras al menos 2, frituras máx. 1, carne roja máx. 3
+const isFried = (o) => Object.values(o.x).some((id) => P[id] && P[id].fr);
+function weekFaults(plan) {
+  let f = 0;
+  const prots = plan.filter((o) => o.x.prot).map((o) => P[o.x.prot].p);
+  const fishOk = ['almuerzo', 'merienda'].some((m) => st.settings.comidas.includes(m) && candidates('prot', m).some((x) => x.p === 'pescado'));
+  if (fishOk && !prots.includes('pescado')) f++;
+  const legOk = st.settings.comidas.includes('almuerzo') && candidates('carb', 'almuerzo').some((x) => x.leg);
+  const legs = plan.filter((o) => o.x.carb && P[o.x.carb].leg).length;
+  if (legOk) f += Math.max(0, Math.min(2, Math.ceil(st.settings.days / 3)) - legs);
+  f += Math.max(0, plan.filter(isFried).length - 1);
+  return f;
+}
 
 function slots() {
   const s = st.settings; const out = [];
@@ -680,11 +1011,13 @@ const rnd = (a) => a[Math.floor(Math.random() * a.length)];
 // Reglas de variedad para una parte; tier más alto = más estricto
 function okVariety(plan, idx, k, id, tier) {
   const sl = plan[idx]; const x = P[id];
+  if (x.fr && plan.some((o, j) => j !== idx && isFried(o))) return false;          // frituras: máx. 1 por semana
   const same = (d, m) => plan.find((o) => o.d === d && o.m === m);
   const prevD = same(sl.d - 1, sl.m), nextD = same(sl.d + 1, sl.m);
   if (k === 'prot') {
     const other = plan.filter((o, j) => j !== idx && o.d === sl.d && o.m !== 'desayuno' && o.x.prot).map((o) => P[o.x.prot].p);
     if (other.includes(x.p)) return false;                           // almuerzo y merienda: distinta proteína
+    if (['res', 'cerdo'].includes(x.p) && plan.filter((o, j) => j !== idx && o.x.prot && ['res', 'cerdo'].includes(P[o.x.prot].p)).length >= 3) return false; // carne roja máx. 3
     if (tier >= 1 && [prevD, nextD].some((o) => o && o.x.prot && P[o.x.prot].p === x.p)) return false;
     const uses = plan.filter((o, j) => j !== idx && o.x.prot === id).length;
     if (uses >= 2 || (tier >= 1 && uses)) return false;
@@ -692,7 +1025,7 @@ function okVariety(plan, idx, k, id, tier) {
     if (['huevo', 'queso'].includes(x.p) && plan.filter((o, j) => j !== idx && o.x.prot && ['huevo', 'queso'].includes(P[o.x.prot].p)).length >= 2) return false;
     return true;
   }
-  if (k === 'carb' || k === 'ens' || k === 'huevo') {
+  if (k === 'carb' || k === 'ens' || k === 'huevo' || k === 'fruta') {
     if (plan.some((o, j) => j !== idx && o.d === sl.d && o.x[k] === id)) return tier < 1 && k === 'carb' && id === 'c-arroz';
     if (tier >= 1 && [prevD, nextD].some((o) => o && o.x[k] === id)) return false;
     return true;
@@ -714,7 +1047,7 @@ function pickPart(plan, idx, k, tier0 = 2) {
     // costo marginal: reutilizar lo que ya se compra sale casi gratis
     const scored = c.map((x) => {
       const p = plan.map((o, j) => (j === idx ? { ...o, x: { ...without, [k]: x.id } } : o));
-      return { id: x.id, d: listTotal(p) - base + partCost(x.id, sl.m) * 0.35 * st.settings.people };
+      return { id: x.id, d: listTotal(p) - base + partCost(x.id, sl.m) * 0.35 * eaters().length };
     }).sort((a, b) => a.d - b.d);
     const top = scored.slice(0, k === 'prot' ? 4 : 3);
     return rnd(top).id;
@@ -728,9 +1061,42 @@ function fillPlan(plan) {
   const rank = { prot: 0, huevo: 1, carb: 2, ens: 3, base: 4, bebida: 5 };
   order.sort((a, b) => rank[a[1]] - rank[b[1]] || Math.random() - 0.5);
   for (const [i, k] of order) plan[i].x[k] = pickPart(plan, i, k);
+  healthPass(plan);
+}
+// Completa lo que pide un nutricionista: pescado y menestras en la semana
+function healthPass(plan) {
+  const free = (m) => plan.map((o, i) => ({ o, i })).filter(({ o }) => !o.lock && o.m === m).sort(() => Math.random() - 0.5);
+  for (let guard = 0; guard < 6 && weekFaults(plan) > 0; guard++) {
+    const before = weekFaults(plan); let done = false;
+    if (!plan.some((o) => o.x.prot && P[o.x.prot].p === 'pescado')) {
+      for (const m of ['almuerzo', 'merienda']) {
+        for (const { o, i } of free(m)) {
+          const c = candidates('prot', m).filter((x) => x.p === 'pescado' && okVariety(plan, i, 'prot', x.id, 0));
+          if (c.length) { const old = o.x.prot; o.x.prot = rnd(c).id; if (weekFaults(plan) < before) { done = true; break; } o.x.prot = old; }
+        }
+        if (done) break;
+      }
+    }
+    if (!done) {
+      for (const { o, i } of free('almuerzo')) {
+        if (o.x.carb && P[o.x.carb].leg) continue;
+        const c = candidates('carb', 'almuerzo').filter((x) => x.leg && okVariety(plan, i, 'carb', x.id, 0));
+        if (c.length) { const old = o.x.carb; o.x.carb = rnd(c).id; if (weekFaults(plan) < before) { done = true; break; } o.x.carb = old; }
+      }
+    }
+    if (!done) break;
+  }
 }
 function generate() {
-  for (const m of st.settings.comidas) for (const k of partsOf(m)) if (!candidates(k, m).length) { toast(`No hay opciones de ${KINDS[k].toLowerCase()} con tus filtros.`); return; }
+  if (st.mode === 'cada' && Object.keys(st.members).length > 1 && !generate.inner) {
+    const keep = ui.who; generate.inner = true;
+    try { for (const id of Object.keys(st.members)) { ui.who = id; generate(); } } finally { generate.inner = false; ui.who = keep; }
+    save(); render(); return;
+  }
+  for (const m of st.settings.comidas) for (const k of partsOf(m)) if (!candidates(k, m).length) {
+    const who = eaters().filter((e) => !e.std && !PARTES.some((x) => x.k === k && allowedFor(x, e))).map((e) => e.nombre);
+    toast(`No hay opciones de ${KINDS[k].toLowerCase()} que puedan comer todos${who.length ? ' (revisa el test de ' + who.join(', ') + ')' : ''}.`); return;
+  }
   const old = st.plan;
   if (old.length) st.history = old.flatMap((o) => (o.x.prot ? [o.x.prot] : []));
   const plan = slots().map((s) => {
@@ -741,13 +1107,14 @@ function generate() {
   });
   fillPlan(plan);
   st.plan = plan;
-  fit(true); save(); render();
+  fit(true);
+  if (!generate.inner) { save(); render(); }
 }
 // Cambia las partes más caras por otras más baratas hasta caber en el presupuesto
 function fit(silent) {
   const budget = st.settings.budget; let guard = 0;
   while (listTotal() > budget && guard++ < 120) {
-    const total = listTotal(); let best = null;
+    const total = listTotal(); let best = null; const faults = weekFaults(st.plan);
     for (const tier of [1, 0]) {
       st.plan.forEach((sl, i) => {
         if (sl.lock) return;
@@ -756,7 +1123,7 @@ function fit(silent) {
           if (k === 'prot' && st.plan.filter((o, j) => j !== i && o.x.prot === x.id).length >= 2) continue; // máx. 2 veces por semana
           const p = st.plan.map((o, j) => (j === i ? { ...o, x: { ...o.x, [k]: x.id } } : o));
           const d = listTotal(p) - total;
-          if (d < -0.01 && (!best || d < best.d)) best = { i, k, id: x.id, d };
+          if (d < -0.01 && (!best || d < best.d) && weekFaults(p) <= faults) best = { i, k, id: x.id, d };
         }
       });
       if (best) break;
@@ -775,17 +1142,19 @@ const foto = (x, cls = '') => fotoOf(x)
 
 function renderCfgSum() {
   const s = st.settings; const el = document.getElementById('cfgSum'); if (!el) return;
-  el.textContent = `${SUPERMERCADOS[s.store].n} · ${money(s.budget)} · ${s.people} ${s.people === 1 ? 'persona' : 'personas'} · ${s.comidas.map((m) => COMIDAS[m]).join(', ')}`;
+  const n = Object.keys(st.members).length || 2;
+  el.textContent = `${SUPERMERCADOS[s.store].n} · ${money(s.budget)}${st.mode === 'cada' ? ' c/u' : ''} · ${n} ${n === 1 ? 'persona' : 'personas'} · ${s.comidas.map((m) => COMIDAS[m]).join(', ')}`;
 }
 function render() {
-  renderCfgSum();
+  PORC.clear();
+  renderCfgSum(); renderWho();
   $('#storeLabel').textContent = 'Precios de referencia · ' + SUPERMERCADOS[st.settings.store].n;
   renderSummary(); renderDays(); renderList(); renderRecetas(); renderPrecios();
 }
 function renderSummary() {
   const s = st.settings; const total = listTotal(); const used = usedTotal();
-  const plates = st.plan.length * s.people; const over = total > s.budget;
-  const delivery = st.plan.reduce((a, sl) => a + DELIVERY[sl.m], 0) * s.people;
+  const ne = eaters().length; const plates = st.plan.length * ne; const over = total > s.budget;
+  const delivery = st.plan.reduce((a, sl) => a + DELIVERY[sl.m], 0) * ne;
   $('#summary').innerHTML = `
     <div><div class="k">Compras</div><div class="v ${st.plan.length ? (over ? 'bad' : 'ok') : ''}">${money(total)}</div></div>
     <div><div class="k">Presupuesto</div><div class="v">${money(s.budget)}</div></div>
@@ -817,6 +1186,7 @@ function mealHTML(sl) {
   return `<div class="meal">
     <div class="info">${mealPhoto(sl)}<div style="min-width:0">
       <div class="ml">${COMIDAS[sl.m]} · <span class="price">${money(plateCost(sl))} / persona</span> · <a class="vr" data-meal="${sl.i}">Ver receta</a></div>
+      ${kcalLine(sl)}
       ${ks.map((k) => `<div class="part"><span class="pi">${KICON[k]}</span><span class="t" data-meal="${sl.i}">${P[sl.x[k]].n}</span><button class="sw" data-swap="${sl.i}" data-k="${k}" title="Cambiar">↻</button></div>`).join('')}
     </div></div>
     <div class="acts"><button class="btn sm lock ${sl.lock ? 'on' : ''}" data-lock="${sl.i}" title="Fijar: no cambia al regenerar ni al ajustar">${sl.lock ? 'Fijado' : 'Fijar'}</button></div>
@@ -825,7 +1195,7 @@ function mealHTML(sl) {
 function renderList() {
   const el = $('#listCard');
   if (!st.plan.length) { el.innerHTML = `<div class="empty">Primero crea tu menú.</div>`; return; }
-  const items = buildList();
+  const items = currentList();
   const total = items.filter((it) => !isHave(it.id)).reduce((s, it) => s + it.cost, 0);
   el.innerHTML = `<div class="pad">${SECCIONES.map((sec) => {
     const its = items.filter((it) => it.ing.s === sec).sort((a, b) => a.ing.n.localeCompare(b.ing.n));
@@ -891,21 +1261,22 @@ function cookOrder(sl) {
 }
 const mealTitle = (sl) => partsOf(sl.m).filter((k) => sl.x[k]).map((k, j) => { const n = P[sl.x[k]].n; return j ? n.charAt(0).toLowerCase() + n.slice(1) : n; })
   .reduce((a, n, j, arr) => a + (j === 0 ? n : j === arr.length - 1 ? ' y ' + n : ', ' + n), '');
-const SHORT = { huevo: 'Huevos', base: 'Pan', bebida: 'Bebida', prot: 'Proteína', carb: 'Acompañante', ens: 'Ensalada' };
+const SHORT = { huevo: 'Huevos', base: 'Pan', bebida: 'Bebida', prot: 'Proteína', carb: 'Acompañante', ens: 'Ensalada', fruta: 'Fruta' };
 function mealIngredients(sl) {
-  const n = st.settings.people; const tot = {};
+  const es = eaters(); const tot = {};
   for (const k of partsOf(sl.m)) {
     const x = P[sl.x[k]]; if (!x) continue;
-    for (const [iid, q] of Object.entries(x.i)) tot[iid] = (tot[iid] || 0) + q * fac(sl.m, k) * n;
+    let f = 0; for (const e of es) f += portion(e, sl, k);
+    for (const [iid, q] of Object.entries(x.i)) tot[iid] = (tot[iid] || 0) + q * f;
   }
   return Object.entries(tot).sort((a, b) => SECCIONES.indexOf(INGREDIENTES[a[0]].s) - SECCIONES.indexOf(INGREDIENTES[b[0]].s));
 }
 function openMeal(i) {
-  const sl = st.plan[i]; if (!sl) return; const n = st.settings.people;
+  const sl = st.plan[i]; if (!sl) return; const n = eaters().length;
   const order = cookOrder(sl); const main = mainOf(sl);
   const time = Math.max(...order.map((k) => P[sl.x[k]].t || 0));
   const steps = order.flatMap((k) => P[sl.x[k]].s.map((t) => `<li><b>${SHORT[k] === 'Proteína' || SHORT[k] === 'Acompañante' ? P[sl.x[k]].n : SHORT[k]}:</b> ${t}</li>`));
-  const serve = sl.m === 'desayuno' ? 'Sirve los huevos calientes con el pan y la bebida.' : (sl.x.carb ? 'Sirve en el mismo plato: la proteína, el acompañante y la ensalada a un lado.' : 'Sirve la proteína caliente con la ensalada a un lado.');
+  const serve = sl.m === 'refrigerio' ? 'Cómela a media mañana, entre el desayuno y el almuerzo.' : sl.m === 'desayuno' ? 'Sirve los huevos calientes con el pan y la bebida.' : (sl.x.carb ? 'Sirve en el mismo plato: la proteína, el acompañante y la ensalada a un lado.' : 'Sirve la proteína caliente con la ensalada a un lado.');
   const thumbs = order.map((k) => P[sl.x[k]]).filter((x) => fotoOf(x) && x !== main)
     .map((x) => `<div class="ph" style="background-image:url('${fotoOf(x)}')" title="${x.n}"></div>`).join('');
   const cred = order.map((k) => P[sl.x[k]]).filter((x) => CREDITOS[x.id])
@@ -920,11 +1291,13 @@ function openMeal(i) {
       ${mealIngredients(sl).map(([iid, q]) => `<div class="ing"><span>${INGREDIENTES[iid].n}</span><span>${fmtRecipeQty(INGREDIENTES[iid], q)}</span></div>`).join('')}
       <h3>Preparación</h3>
       <ol class="steps">${steps.join('')}<li><b>Servir:</b> ${serve}</li></ol>
+      ${servingsHTML(sl)}
+      ${mealNotes(sl).map((t) => `<div class="notice" style="margin-top:8px">${t}</div>`).join('')}
       ${cred ? `<p class="sub">Fotos de Wikimedia Commons: ${cred}.</p>` : ''}
     </div>`);
 }
 function openRecipe(id) {
-  const x = P[id]; if (!x) return; const n = st.settings.people;
+  const x = P[id]; if (!x) return; const n = 1;
   const bad = !allowed(x);
   openModal(`${fotoOf(x) ? `<div class="ph hero" style="background-image:url('${fotoOf(x)}')"></div>` : ''}
     <div class="hd"><div><h2>${x.n}</h2>
@@ -986,7 +1359,7 @@ function openModal(html) { $('#modal').innerHTML = html; $('#modalBg').classList
 function closeModal() { $('#modalBg').classList.remove('open'); }
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
 function listText() {
-  const items = buildList().filter((it) => !isHave(it.id));
+  const items = currentList().filter((it) => !isHave(it.id));
   let out = `🛒 Lista de compras · ${SUPERMERCADOS[st.settings.store].n}\n`;
   for (const sec of SECCIONES) {
     const its = items.filter((it) => it.ing.s === sec); if (!its.length) continue;
@@ -1006,15 +1379,11 @@ const chip = (k, v, on, pos) => `<label class="chip ${pos ? 'pos' : ''} ${on ? '
 function initForm() {
   const s = st.settings;
   $('#store').innerHTML = Object.entries(SUPERMERCADOS).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('');
-  $('#store').value = s.store; $('#budget').value = s.budget; $('#people').value = s.people;
+  $('#store').value = s.store; $('#budget').value = s.budget; $('#mode').value = st.mode;
   $('#days').value = s.days; $('#maxTime').value = s.maxTime;
   $('#comidas').innerHTML = Object.entries(COMIDAS).map(([k, v]) => chip(k, v, s.comidas.includes(k), 1)).join('');
   $('#mcarb').innerHTML = chip('mcarb', 'Merienda con algo de carbohidrato', s.mcarb, 1);
   $('#bases').innerHTML = PARTES.filter((x) => x.k === 'base').map((x) => chip(x.id, x.n, s.bases.includes(x.id), 1)).join('');
-  $('#bebidas').innerHTML = PARTES.filter((x) => x.k === 'bebida').map((x) => chip(x.id, x.n, s.bebidas.includes(x.id), 1)).join('');
-  const ev = { pollo: 'Pollo', res: 'Res', cerdo: 'Cerdo', pescado: 'Pescado' };
-  $('#evitar').innerHTML = Object.entries(ev).map(([k, v]) => chip(k, v, s.evitar.includes(k))).join('');
-  $('#alerg').innerHTML = Object.entries(ALERGENOS).map(([k, v]) => chip(k, v, s.alerg.includes(k))).join('');
   $('#rp').innerHTML = '<option value="">Todas las comidas</option>' + Object.entries(COMIDAS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 }
 const checked = (sel) => [...document.querySelectorAll(sel + ' input:checked')].map((x) => x.value);
@@ -1022,17 +1391,18 @@ function readForm() {
   const s = st.settings;
   s.store = $('#store').value;
   s.budget = Math.max(1, parseFloat($('#budget').value) || 0);
-  s.people = Math.min(12, Math.max(1, parseInt($('#people').value, 10) || 1));
+  const mode = $('#mode').value; const modeChanged = mode !== st.mode; st.mode = mode;
   s.maxTime = parseInt($('#maxTime').value, 10);
-  s.evitar = checked('#evitar'); s.alerg = checked('#alerg');
-  const bases = checked('#bases'), bebidas = checked('#bebidas');
-  s.bases = bases.length ? bases : ['b-molde']; s.bebidas = bebidas.length ? bebidas : ['d-te'];
+  const bases = checked('#bases');
+  s.bases = bases.length ? bases : ['b-molde'];
   const mcarb = checked('#mcarb').length > 0;
   const days = parseInt($('#days').value, 10);
   let comidas = checked('#comidas');
   if (!comidas.length) { comidas = ['almuerzo']; toast('Elige al menos una comida.'); initForm(); }
+  const order = Object.keys(COMIDAS); comidas.sort((a, b) => order.indexOf(a) - order.indexOf(b));
   const shapeChanged = days !== s.days || comidas.join() !== s.comidas.join() || mcarb !== s.mcarb;
   s.days = days; s.comidas = comidas; s.mcarb = mcarb;
+  if (modeChanged && !st.plan.length) return true;
   return shapeChanged;
 }
 
@@ -1055,7 +1425,8 @@ document.addEventListener('click', (e) => {
   if (!t) { if (e.target === $('#modalBg')) closeModal(); return; }
   if (t.dataset.tab) {
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === t));
-    ['menu', 'lista', 'recetas', 'precios'].forEach((v) => $('#view-' + v).classList.toggle('hidden', v !== t.dataset.tab));
+    if (t.dataset.tab === 'perfil') renderPerfil();
+    ['menu', 'lista', 'recetas', 'precios', 'perfil'].forEach((v) => $('#view-' + v).classList.toggle('hidden', v !== t.dataset.tab));
     window.scrollTo(0, 0);
   }
   if (t.dataset.meal) openMeal(+t.dataset.meal);
@@ -1082,9 +1453,433 @@ $('#shareList').addEventListener('click', async () => {
   else { try { await navigator.clipboard.writeText(listText()); toast('Tu navegador no comparte directo: la copié al portapapeles.'); } catch { toast('No se pudo compartir.'); } }
 });
 
-initForm();
-if (st.plan.length && window.innerWidth <= 640) $('#cfg').open = false;
-render();
+
+// =====================================================================
+// Porciones visibles en el menú y en la receta
+// =====================================================================
+function kcalLine(sl) {
+  const es = eaters().filter((e) => !e.std); if (!es.length) return '';
+  return `<div class="kc">${es.map((e) => `${esc(e.nombre)} ${Math.round(mealNut(e, sl).k)} kcal`).join(' · ')}</div>`;
+}
+const humanF = (f) => (Math.abs(f - 1) < 0.07 ? '1 porción' : `${frac(f)} ${f > 1.1 ? 'porciones' : 'porción'}`);
+function servingsHTML(sl) {
+  const es = eaters().filter((e) => !e.std); if (!es.length) return '';
+  const rows = es.map((e) => {
+    const parts = partsOf(sl.m).filter((k) => sl.x[k]).map((k) => {
+      const x = P[sl.x[k]]; const f = portion(e, sl, k);
+      const main = Object.keys(x.i)[0]; const ing = INGREDIENTES[main];
+      const g = ['prot', 'carb', 'huevo', 'base'].includes(k) ? ` (≈ ${fmtRecipeQty(ing, x.i[main] * f)} de ${ing.n.toLowerCase()})` : '';
+      return `${x.n}: ${humanF(f)}${g}`;
+    });
+    const n = mealNut(e, sl);
+    return `<div><b>${esc(e.nombre)}</b> · ${Math.round(n.k)} kcal, ${Math.round(n.p)} g de proteína<br><span class="sub">${parts.join(' · ')}</span></div>`;
+  }).join('');
+  return `<h3>Cuánto le toca a cada uno</h3><div class="serv">${rows}</div>`;
+}
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+// Quiénes comen (barra lateral) y selector de persona en modo "uno por persona"
+function renderWho() {
+  const ms = Object.values(st.members);
+  $('#budgetLbl').textContent = st.mode === 'cada' ? 'Presupuesto por persona' : 'Presupuesto (USD)';
+  $('#whoBox').innerHTML = ms.length
+    ? ms.map((m) => `${esc(m.nombre)} · ${memNut(m).kcal} kcal/día`).join('<br>') + '<br><a class="vr" data-tab="perfil">Ver tests y planes</a>'
+    : 'Nadie ha hecho el test todavía.';
+  const tabs = $('#whoTabs');
+  if (st.mode === 'cada' && ms.length > 1) {
+    tabs.classList.remove('hidden');
+    tabs.innerHTML = ms.map((m) => `<label class="chip pos ${curKey() === m.id ? 'on' : ''}" data-who="${m.id}">${esc(m.nombre)}</label>`).join('');
+  } else tabs.classList.add('hidden');
+  const lw = $('#listWho');
+  if (st.mode === 'cada' && ms.length > 1) {
+    lw.classList.remove('hidden');
+    lw.innerHTML = `<option value="">Lista de ${esc((st.members[curKey()] || {}).nombre || '')}</option><option value="all">Lista de toda la casa</option>`;
+    lw.value = ui.listAll ? 'all' : '';
+  } else { lw.classList.add('hidden'); ui.listAll = false; }
+}
+// En modo "uno por persona", la lista puede juntar los menús de todos
+function withWho(id, fn) { const keep = ui.who; ui.who = id; try { return fn(); } finally { ui.who = keep; } }
+function combinedList() {
+  const need = {};
+  for (const id of Object.keys(st.members)) withWho(id, () => {
+    for (const [iid, q] of Object.entries(needOf(st.plan))) need[iid] = (need[iid] || 0) + q;
+  });
+  return Object.entries(need).map(([id, q]) => {
+    const ing = INGREDIENTES[id]; const packs = packsFor(ing, q);
+    return { id, ing, q, packs, cost: packs * price(id), used: (q / ing.pk) * price(id) };
+  });
+}
+const currentList = () => (st.mode === 'cada' && ui.listAll ? combinedList() : buildList());
+
+// =====================================================================
+// Nube: cuentas y hogares compartidos
+// Firebase (plan gratuito Spark) cuando hay configuración; si no, cuentas solo en este teléfono.
+// =====================================================================
+const FIREBASE_CONFIG = null; /*FIREBASE*/
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => CODE_CHARS[b % CODE_CHARS.length]).join('');
+const newId = () => 'p' + Array.from(crypto.getRandomValues(new Uint8Array(6)), (b) => b.toString(16).padStart(2, '0')).join('');
+const cloudErr = (code) => Object.assign(new Error(code), { code });
+const pack = (o) => JSON.parse(JSON.stringify(o));
+
+const LocalCloud = {
+  kind: 'local',
+  K: 'menuSemanal.cuentas',
+  async init() {},
+  db() { try { return JSON.parse(localStorage.getItem(this.K)) || { users: {}, hogares: {} }; } catch { return { users: {}, hogares: {} }; } },
+  put(d) { localStorage.setItem(this.K, JSON.stringify(d)); },
+  async hash(email, pass) {
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email + '\u0000' + pass));
+    return Array.from(new Uint8Array(b), (x) => x.toString(16).padStart(2, '0')).join('');
+  },
+  current() { return null; },
+  async signUp(email, pass, nombre) {
+    const d = this.db(); if (d.users[email]) throw cloudErr('auth/email-already-in-use');
+    const uid = 'u' + newId().slice(1); d.users[email] = { uid, h: await this.hash(email, pass), nombre }; this.put(d);
+    return { uid, email, nombre };
+  },
+  async signIn(email, pass) {
+    const u = this.db().users[email];
+    if (!u || u.h !== await this.hash(email, pass)) throw cloudErr('auth/invalid-credential');
+    return { uid: u.uid, email, nombre: u.nombre };
+  },
+  async signOut() {},
+  async reset() { throw cloudErr('local/no-reset'); },
+  async getUser(uid) { const u = Object.values(this.db().users).find((x) => x.uid === uid); return u ? { hid: u.hid || null, nombre: u.nombre } : null; },
+  async setUser(uid, data) { const d = this.db(); const u = Object.values(d.users).find((x) => x.uid === uid); if (u) Object.assign(u, data); this.put(d); },
+  async createHogar(data) { const d = this.db(); let code; do code = newCode(); while (d.hogares[code]); d.hogares[code] = { ...pack(data), code }; this.put(d); return code; },
+  async getHogar(code) { return this.db().hogares[code] || null; },
+  async saveHogar(code, data) { const d = this.db(); d.hogares[code] = pack(data); this.put(d); },
+  async joinHogar(code, uid, mem) {
+    const d = this.db(); const h = d.hogares[code]; if (!h) throw cloudErr('not-found');
+    if (!h.memberUids.includes(uid)) h.memberUids.push(uid);
+    h.members[mem.id] = mem; h.updatedAt = Date.now(); this.put(d);
+  },
+  subscribe(code, cb) {
+    const f = (e) => { if (e.key === this.K) { const h = this.db().hogares[code]; if (h) cb(h); } };
+    window.addEventListener('storage', f); return () => window.removeEventListener('storage', f);
+  },
+};
+
+const FireCloud = {
+  kind: 'firebase',
+  async init() {
+    const v = '10.12.2', base = `https://www.gstatic.com/firebasejs/${v}/`;
+    const [app, A, F] = await Promise.all([import(base + 'firebase-app.js'), import(base + 'firebase-auth.js'), import(base + 'firebase-firestore.js')]);
+    this.A = A; this.F = F;
+    this.app = app.initializeApp(FIREBASE_CONFIG);
+    this.auth = A.getAuth(this.app); this.db = F.getFirestore(this.app);
+    await new Promise((r) => { const u = A.onAuthStateChanged(this.auth, () => { u(); r(); }); });
+  },
+  ref(c, id) { return this.F.doc(this.db, c, id); },
+  current() { const u = this.auth && this.auth.currentUser; return u ? { uid: u.uid, email: u.email, nombre: u.displayName || '' } : null; },
+  async signUp(email, pass, nombre) {
+    const c = await this.A.createUserWithEmailAndPassword(this.auth, email, pass);
+    await this.A.updateProfile(c.user, { displayName: nombre });
+    return { uid: c.user.uid, email, nombre };
+  },
+  async signIn(email, pass) { const c = await this.A.signInWithEmailAndPassword(this.auth, email, pass); return { uid: c.user.uid, email, nombre: c.user.displayName || '' }; },
+  async signOut() { await this.A.signOut(this.auth); },
+  async reset(email) { await this.A.sendPasswordResetEmail(this.auth, email); },
+  async getUser(uid) { const d = await this.F.getDoc(this.ref('usuarios', uid)); return d.exists() ? d.data() : null; },
+  async setUser(uid, data) { await this.F.setDoc(this.ref('usuarios', uid), data, { merge: true }); },
+  async createHogar(data) {
+    for (let i = 0; i < 6; i++) {
+      const code = newCode();
+      try { await this.F.setDoc(this.ref('hogares', code), { ...pack(data), code }); return code; } catch (e) { if (e.code !== 'permission-denied') throw e; }
+    }
+    throw cloudErr('no-code');
+  },
+  async getHogar(code) { const d = await this.F.getDoc(this.ref('hogares', code)); return d.exists() ? d.data() : null; },
+  async saveHogar(code, data) { await this.F.setDoc(this.ref('hogares', code), pack(data)); },
+  async joinHogar(code, uid, mem) {
+    await this.F.updateDoc(this.ref('hogares', code), { memberUids: this.F.arrayUnion(uid), ['members.' + mem.id]: pack(mem), updatedAt: Date.now() });
+  },
+  subscribe(code, cb) {
+    return this.F.onSnapshot(this.ref('hogares', code), (snap) => { if (!snap.metadata.hasPendingWrites && snap.exists()) cb(snap.data()); }, () => {});
+  },
+};
+
+let Cloud = LocalCloud;
+const SESS = 'menuSemanal.sesion';
+let sess = (() => { try { return JSON.parse(localStorage.getItem(SESS)); } catch { return null; } })();
+const saveSess = () => (sess ? localStorage.setItem(SESS, JSON.stringify(sess)) : localStorage.removeItem(SESS));
+let unsub = null, pushT = null;
+
+function adopt(h, hid) {
+  st = normalize(h);
+  sess.hid = hid; saveSess();
+  try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* */ }
+  saveHook = (o) => { clearTimeout(pushT); pushT = setTimeout(() => Cloud.saveHogar(hid, o).catch(() => toast('Sin conexión: se guardará cuando vuelva el internet.')), 900); };
+  if (unsub) unsub();
+  unsub = Cloud.subscribe(hid, (data) => {
+    if ((data.updatedAt || 0) <= (st.updatedAt || 0)) return;
+    const keepWho = ui.who; st = normalize(data); ui.who = keepWho;
+    try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* */ }
+    initForm(); render(); if (!$('#view-perfil').classList.contains('hidden')) renderPerfil();
+  });
+}
+function enterApp() {
+  $('#onb').classList.add('hidden'); document.body.classList.remove('onb');
+  if (!ui.who && sess && st.members[sess.uid]) ui.who = sess.uid;
+  syncComidas(); initForm();
+  if (st.plan.length && window.innerWidth <= 640) $('#cfg').open = false;
+  render();
+}
+// Si alguien quiere fruta a media mañana, el menú incluye el refrigerio
+function syncComidas() {
+  const ms = Object.values(st.members); if (!ms.length) return;
+  const want = ms.some((m) => m.refri);
+  const c = st.settings.comidas.filter((m) => m !== 'refrigerio');
+  if (want) c.splice(c.includes('desayuno') ? 1 : 0, 0, 'refrigerio');
+  st.settings.comidas = c;
+}
+// Tras un test: la merienda lleva algo de carbohidrato salvo que todos quieran bajar de peso
+function syncTest() { const ms = Object.values(st.members); if (ms.length) st.settings.mcarb = ms.some((m) => m.obj !== 'bajar'); syncComidas(); }
+
+async function boot() {
+  initForm();
+  if (FIREBASE_CONFIG) {
+    try { await FireCloud.init(); Cloud = FireCloud; } catch (e) { Cloud = null; }
+  }
+  if (!Cloud) { // sin internet al abrir: se usa lo guardado en el teléfono
+    if (sess && sess.hid) { enterApp(); toast('Sin conexión: mostrando tu último menú.'); return; }
+    Cloud = FireCloud.auth ? FireCloud : LocalCloud;
+  }
+  const u = Cloud.current() || (Cloud.kind === 'local' && sess ? sess : null);
+  if (!u) return showAuth('in');
+  await afterLogin(u);
+}
+async function afterLogin(u) {
+  sess = { uid: u.uid, email: u.email, nombre: u.nombre, hid: sess && sess.uid === u.uid ? sess.hid : null }; saveSess();
+  let ud = null; try { ud = await Cloud.getUser(u.uid); } catch (e) { /* */ }
+  const hid = (ud && ud.hid) || sess.hid;
+  if (hid) {
+    let h = null; try { h = await Cloud.getHogar(hid); } catch (e) { /* */ }
+    if (h && (h.memberUids || []).includes(u.uid)) { adopt(h, hid); return enterApp(); }
+  }
+  showTest({ id: u.uid, uid: u.uid, nombre: u.nombre }, (mem) => showHogar(mem));
+}
+
+// ---------- Pantallas de inicio ----------
+function onb(html) { $('#onbCard').innerHTML = html; $('#onb').classList.remove('hidden'); document.body.classList.add('onb'); $('#onb').scrollTop = 0; }
+const AUTH_ERR = {
+  'auth/email-already-in-use': 'Ese correo ya tiene una cuenta. Inicia sesión.',
+  'auth/invalid-credential': 'Correo o contraseña incorrectos.', 'auth/wrong-password': 'Correo o contraseña incorrectos.', 'auth/user-not-found': 'Correo o contraseña incorrectos.',
+  'auth/weak-password': 'La contraseña debe tener al menos 6 caracteres.', 'auth/invalid-email': 'Ese correo no es válido.',
+  'auth/network-request-failed': 'No hay internet. Revisa tu conexión.', 'auth/too-many-requests': 'Demasiados intentos. Espera unos minutos.',
+  'local/no-reset': 'Las cuentas están guardadas solo en este teléfono: no se puede enviar un correo de recuperación.',
+  'not-found': 'Ese código de casa no existe.', 'permission-denied': 'Ese código de casa no existe.',
+};
+const errMsg = (e) => AUTH_ERR[e && e.code] || 'Algo salió mal. Inténtalo de nuevo.';
+function showAuth(tab) {
+  const up = tab === 'up';
+  onb(`<div class="brand">Menú <span>Semanal</span></div>
+    <h1>${up ? 'Crea tu cuenta' : 'Inicia sesión'}</h1>
+    <p class="lead">Haz el test de nutrición y te armo el menú de la semana a tu medida, dentro de tu presupuesto.</p>
+    <div class="seg"><button data-auth="in" class="${up ? '' : 'on'}">Iniciar sesión</button><button data-auth="up" class="${up ? 'on' : ''}">Crear cuenta</button></div>
+    <form id="authForm" novalidate>
+      ${up ? '<label class="f">Tu nombre</label><input type="text" id="aName" autocomplete="name" required>' : ''}
+      <label class="f">Correo</label><input type="email" id="aEmail" autocomplete="email" inputmode="email" required>
+      <label class="f">Contraseña</label><input type="password" id="aPass" autocomplete="${up ? 'new-password' : 'current-password'}" minlength="6" required>
+      <div class="err" id="aErr"></div>
+      <button class="btn primary block" type="submit">${up ? 'Crear cuenta' : 'Entrar'}</button>
+    </form>
+    ${up ? '' : '<button class="linkbtn" id="aReset">¿Olvidaste tu contraseña?</button>'}
+    ${Cloud.kind === 'local' ? '<p class="sub" style="margin-top:14px">Por ahora las cuentas se guardan solo en este teléfono.</p>' : ''}`);
+  $('#authForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const email = $('#aEmail').value.trim().toLowerCase(), pass = $('#aPass').value, name = up ? $('#aName').value.trim() : '';
+    const err = $('#aErr'); err.textContent = '';
+    if (up && !name) return (err.textContent = 'Escribe tu nombre.');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return (err.textContent = 'Escribe un correo válido.');
+    if (pass.length < 6) return (err.textContent = 'La contraseña debe tener al menos 6 caracteres.');
+    const b = e.submitter || $('#authForm button'); b.disabled = true;
+    try { const u = up ? await Cloud.signUp(email, pass, name) : await Cloud.signIn(email, pass); await afterLogin(u); } catch (x) { err.textContent = errMsg(x); } finally { b.disabled = false; }
+  });
+  const r = $('#aReset');
+  if (r) r.addEventListener('click', async () => {
+    const email = $('#aEmail').value.trim().toLowerCase(); const err = $('#aErr');
+    if (!/^\S+@\S+\.\S+$/.test(email)) return (err.textContent = 'Escribe tu correo arriba y vuelve a tocar aquí.');
+    try { await Cloud.reset(email); err.textContent = 'Te enviamos un correo para cambiar la contraseña.'; } catch (x) { err.textContent = errMsg(x); }
+  });
+}
+
+// ---------- Test de nutrición ----------
+const radio = (name, val, label, cur, sub = '') => `<label class="opt ${cur === val ? 'on' : ''}"><input type="radio" name="${name}" value="${val}" ${cur === val ? 'checked' : ''}><span>${label}${sub ? `<small>${sub}</small>` : ''}</span></label>`;
+const check = (name, val, label, on) => `<label class="chip pos ${on ? 'on' : ''}"><input type="checkbox" name="${name}" value="${val}" ${on ? 'checked' : ''}>${label}</label>`;
+const val = (n) => { const e = document.querySelector(`#onbCard [name="${n}"]:checked`); return e ? e.value : null; };
+const vals = (n) => [...document.querySelectorAll(`#onbCard [name="${n}"]:checked`)].map((e) => e.value);
+const TEST = [
+  { t: '¿Quién hace el test?', r: (d) => `
+      <label class="f">Nombre</label><input type="text" id="tNombre" value="${esc(d.nombre || '')}">
+      <label class="f">Sexo</label><div class="opts">${radio('sexo', 'h', 'Hombre', d.sexo)}${radio('sexo', 'm', 'Mujer', d.sexo)}</div>
+      <label class="f">Edad (años)</label><input type="number" id="tEdad" min="5" max="100" inputmode="numeric" value="${d.edad || ''}">`,
+    w: (d) => { d.nombre = $('#tNombre').value.trim(); d.sexo = val('sexo'); d.edad = +$('#tEdad').value;
+      return !d.nombre ? 'Escribe el nombre.' : !d.sexo ? 'Elige el sexo.' : !(d.edad >= 5 && d.edad <= 100) ? 'Escribe una edad válida.' : null; } },
+  { t: 'Tu peso y estatura', l: 'Con esto calculo cuántas calorías y cuánta proteína necesitas.', r: (d) => `
+      <div class="row2"><div><label class="f">Peso (kg)</label><input type="number" id="tPeso" min="15" max="250" step="0.1" inputmode="decimal" value="${d.peso || ''}"></div>
+      <div><label class="f">Estatura (cm)</label><input type="number" id="tAlt" min="90" max="220" inputmode="numeric" value="${d.alt || ''}"></div></div>`,
+    w: (d) => { d.peso = +$('#tPeso').value; d.alt = +$('#tAlt').value;
+      return !(d.peso >= 15 && d.peso <= 250) ? 'Escribe tu peso en kilos.' : !(d.alt >= 90 && d.alt <= 220) ? 'Escribe tu estatura en centímetros (ej. 168).' : null; } },
+  { t: '¿Cuánto te mueves?', r: (d) => `<div class="opts">${Object.entries(ACT).map(([k, v]) => radio('act', k, v.n, d.act)).join('')}</div>`,
+    w: (d) => ((d.act = val('act')) ? null : 'Elige una opción.') },
+  { t: '¿Qué quieres lograr?', r: (d) => `<div class="opts">${Object.entries(OBJ).map(([k, v]) => radio('obj', k, v, d.obj)).join('')}</div>`,
+    w: (d) => ((d.obj = val('obj')) ? null : 'Elige una opción.') },
+  { t: '¿Tienes alguna de estas condiciones?', l: 'Marca todas las que apliquen. Si no tienes ninguna, sigue.', r: (d) => `<div class="chips">${Object.entries(SALUD)
+      .filter(([k]) => d.sexo === 'm' || !['embarazo', 'lactancia'].includes(k)).map(([k, v]) => check('salud', k, v, (d.salud || []).includes(k))).join('')}</div>`,
+    w: (d) => { d.salud = vals('salud'); return null; } },
+  { t: '¿Alergias o intolerancias?', l: 'Lo que marques no aparecerá en tu menú.', r: (d) => `<div class="chips">${Object.entries(ALERG).map(([k, v]) => check('alerg', k, v, (d.alerg || []).includes(k))).join('')}</div>`,
+    w: (d) => { d.alerg = vals('alerg'); return null; } },
+  { t: '¿Qué NO quieres en tu dieta?', l: 'Marca lo que no te gusta. Si solo va como condimento (cebolla en un seco), te aviso en la receta para que separes tu porción.', r: (d) => Object.entries(NOGUSTA).map(([g, items]) => `<h3>${g}</h3><div class="chips">${Object.entries(items)
+      .map(([k, v]) => check('no', k, v[0], (d.no || []).includes(k))).join('')}</div>`).join('') +
+      `<h3>Preparación</h3><div class="chips">${check('nofrito', '1', 'Prefiero nada frito', d.nofrito)}</div>`,
+    w: (d) => { d.no = vals('no'); d.nofrito = vals('nofrito').length > 0; return null; } },
+  { t: 'Desayuno y media mañana', r: (d) => `<label class="f">¿Qué tomas en el desayuno?</label><div class="chips">${Object.entries(BEBIDAS).map(([k, v]) => check('beb', k, v[0], (d.bebidas || ['te']).includes(k))).join('')}</div>
+      <label class="f">¿Quieres una fruta a media mañana?</label><div class="opts">${radio('refri', '1', 'Sí, una fruta o yogur', d.refri === false ? '0' : '1', 'Ayuda a llegar a las 5 porciones de frutas y verduras al día')}${radio('refri', '0', 'No, solo las 3 comidas', d.refri === false ? '0' : '1')}</div>`,
+    w: (d) => { d.bebidas = vals('beb'); d.refri = val('refri') !== '0'; return d.bebidas.length ? null : 'Elige al menos una bebida.'; } },
+];
+function showTest(base, done) {
+  const d = { ...base }; let i = 0;
+  const step = () => {
+    if (i >= TEST.length) return showResult(d, done);
+    const q = TEST[i];
+    onb(`<div class="prog"><i style="width:${((i + 1) / (TEST.length + 1)) * 100}%"></i></div>
+      <div class="sub">Test de nutrición · ${i + 1} de ${TEST.length}</div>
+      <h1>${q.t}</h1>${q.l ? `<p class="lead">${q.l}</p>` : ''}
+      ${q.r(d)}
+      <div class="err" id="tErr"></div>
+      <div class="navbtns">${i ? '<button class="btn" id="tBack">Atrás</button>' : (base.cancel ? '<button class="btn" id="tCancel">Cancelar</button>' : '')}<button class="btn primary" id="tNext">Siguiente</button></div>`);
+    $('#onbCard').querySelectorAll('.opt input, .chip input').forEach((inp) => inp.addEventListener('change', () => {
+      if (inp.type === 'radio') $('#onbCard').querySelectorAll(`[name="${inp.name}"]`).forEach((o) => o.closest('.opt').classList.toggle('on', o.checked));
+      else inp.closest('.chip').classList.toggle('on', inp.checked);
+    }));
+    $('#tNext').onclick = () => { const e = q.w(d); if (e) { $('#tErr').textContent = e; return; } i++; step(); };
+    if ($('#tBack')) $('#tBack').onclick = () => { q.w(d); i--; step(); };
+    if ($('#tCancel')) $('#tCancel').onclick = () => base.cancel();
+  };
+  step();
+}
+function planHTML(mem) {
+  const n = memNut(mem);
+  const ms = Object.keys(COMIDAS).filter((m) => m !== 'refrigerio' || mem.refri);
+  const rest = [
+    ...(mem.alerg || []).map((a) => 'sin ' + ALERG[a].split(' (')[0].toLowerCase()),
+    ...(mem.no || []).map((k) => 'sin ' + (NOGUSTA_FLAT[k] || [k])[0].toLowerCase()),
+    ...(mem.nofrito ? ['nada frito'] : []),
+  ];
+  return `<div class="stats">
+      <div><div class="k">Calorías al día</div><div class="v">${n.kcal}</div></div>
+      <div><div class="k">Proteína al día</div><div class="v">${n.prot} g</div></div>
+      <div><div class="k">IMC</div><div class="v">${n.imc.toFixed(1)}</div><div class="k">${n.imcTxt}</div></div>
+      <div><div class="k">Agua al día</div><div class="v">${n.agua} L</div><div class="k">unos ${Math.round(n.agua * 4)} vasos</div></div>
+    </div>
+    <div class="sub">Reparto: ${ms.map((m) => `${COMIDAS[m].toLowerCase()} ${Math.round(n.kcal * shareOf(m))} kcal`).join(' · ')}</div>
+    <ul class="notes">
+      <li>Medio plato de verduras, un cuarto de proteína y un cuarto de arroz, papa o verde.</li>
+      <li>Al menos 5 porciones de frutas y verduras al día; pescado 1 vez y menestras 2 veces por semana; frituras máximo 1 vez.</li>
+      ${n.notas.map((t) => `<li>${t}</li>`).join('')}
+      ${rest.length ? `<li>Tu menú va ${rest.join(', ')}.</li>` : ''}
+    </ul>`;
+}
+function showResult(d, done) {
+  NUTM.clear();
+  onb(`<div class="prog"><i style="width:100%"></i></div>
+    <div class="sub">Tu plan de nutrición</div>
+    <h1>${esc(d.nombre)}, este es tu plan</h1>
+    ${planHTML(d)}
+    <p class="sub" style="margin-top:14px">Es una guía basada en las recomendaciones de la OMS y las Guías Alimentarias del Ecuador. No reemplaza la consulta con un médico o nutricionista.</p>
+    <div class="navbtns"><button class="btn" id="rBack">Corregir</button><button class="btn primary" id="rOk">Listo</button></div>`);
+  $('#rBack').onclick = () => showTest(d, done);
+  $('#rOk').onclick = () => done(d);
+}
+
+// ---------- Casa: solo, para la casa o unirse ----------
+function showHogar(mem) {
+  onb(`<h1>¿Para quién es el menú?</h1><p class="lead">Puedes cambiarlo después en Perfil.</p>
+    <div class="opts">
+      ${radio('hg', 'solo', 'Solo para mí', 'solo', 'Tu menú y tu lista de compras')}
+      ${radio('hg', 'casa', 'Para mi casa', '', 'Creas tu casa y compartes un código para que los demás se unan con su cuenta, o agregas personas sin cuenta')}
+      ${radio('hg', 'unir', 'Unirme a una casa', '', 'Alguien ya creó la casa y te pasó su código')}
+    </div>
+    <div id="joinBox" class="hidden"><label class="f">Código de la casa</label><input type="text" id="hCode" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em"></div>
+    <div id="modeBox" class="hidden"><label class="f">¿Cómo quieren el menú?</label><div class="opts">
+      ${radio('md', 'casa', 'Un menú para toda la casa', 'casa', 'Mismos platos, una sola compra (más barato); a cada uno le toca su porción')}
+      ${radio('md', 'cada', 'Un menú para cada persona', '', 'Cada uno con sus propios platos y su lista')}</div></div>
+    <div class="err" id="hErr"></div>
+    <div class="navbtns"><button class="btn primary" id="hOk">Continuar</button></div>`);
+  const sync = () => {
+    const v = val('hg');
+    $('#joinBox').classList.toggle('hidden', v !== 'unir'); $('#modeBox').classList.toggle('hidden', v !== 'casa');
+    $('#onbCard').querySelectorAll('.opt input').forEach((o) => o.closest('.opt').classList.toggle('on', o.checked));
+  };
+  $('#onbCard').querySelectorAll('.opt input').forEach((o) => o.addEventListener('change', sync));
+  $('#hOk').onclick = async () => {
+    const v = val('hg'); const err = $('#hErr'); err.textContent = ''; $('#hOk').disabled = true;
+    try {
+      if (v === 'unir') {
+        const code = $('#hCode').value.trim().toUpperCase();
+        if (code.length !== 6) throw cloudErr('not-found');
+        await Cloud.joinHogar(code, sess.uid, mem);
+        const h = await Cloud.getHogar(code);
+        await Cloud.setUser(sess.uid, { hid: code, nombre: sess.nombre });
+        adopt(h, code); syncTest(); save();
+      } else {
+        const data = pack({ ...st, plans: { casa: [] }, members: { [mem.id]: mem }, mode: v === 'casa' ? val('md') : 'casa', owner: sess.uid, memberUids: [sess.uid], updatedAt: Date.now() });
+        const code = await Cloud.createHogar(data);
+        await Cloud.setUser(sess.uid, { hid: code, nombre: sess.nombre });
+        adopt({ ...data, code }, code); syncTest(); save();
+      }
+      enterApp();
+      if (!st.plan.length) generate();
+      if (v === 'casa') { document.querySelector('[data-tab="perfil"]').click(); toast('Comparte el código de tu casa o agrega personas.'); }
+    } catch (x) { err.textContent = errMsg(x); } finally { const b = $('#hOk'); if (b) b.disabled = false; }
+  };
+}
+
+// ---------- Perfil ----------
+function renderPerfil() {
+  const box = $('#perfilBox'); if (!box) return;
+  const ms = Object.values(st.members);
+  box.innerHTML = `
+    <div class="card pad"><h2>Mi cuenta</h2>
+      <div><b>${esc(sess ? sess.nombre : '')}</b></div><div class="sub">${esc(sess ? sess.email : '')}</div>
+      ${Cloud && Cloud.kind === 'local' ? '<div class="notice warn">Tu cuenta está guardada solo en este teléfono. Cuando conectemos la nube podrás entrar desde otros celulares.</div>' : ''}
+      <button class="btn block" id="logout">Cerrar sesión</button></div>
+    <div class="card pad"><h2>Mi casa</h2>
+      ${st.code ? `<div class="sub">Código para que otra persona se una desde su cuenta:</div><div class="code">${esc(st.code)}</div>` : ''}
+      <label class="f">Menú</label>
+      <select id="pMode"><option value="casa">Uno para toda la casa (una sola compra)</option><option value="cada">Uno para cada persona</option></select>
+      <button class="btn block" id="addMem">Agregar persona sin cuenta</button>
+      <div class="sub" style="margin-top:8px">Para niños o quien no tenga celular: haces el test por ellos.</div></div>
+    ${ms.map((m) => `<div class="card pad"><h2>${esc(m.nombre)}${m.uid && sess && m.uid === sess.uid ? ' (tú)' : ''}</h2>
+      <div class="sub">${m.sexo === 'h' ? 'Hombre' : 'Mujer'} · ${m.edad} años · ${m.peso} kg · ${m.alt} cm · ${OBJ[m.obj]}</div>
+      ${planHTML(m)}
+      <div class="navbtns"><button class="btn sm" data-retest="${m.id}">Rehacer test</button>${m.uid && sess && m.uid === sess.uid ? '' : `<button class="btn sm" data-rmmem="${m.id}">Quitar</button>`}</div></div>`).join('')}`;
+  $('#pMode').value = st.mode;
+  $('#pMode').onchange = (e) => { st.mode = e.target.value; ui.who = null; save(); initForm(); if (!st.plan.length) generate(); else render(); toast(st.mode === 'cada' ? 'Ahora cada persona tiene su menú.' : 'Ahora hay un solo menú para la casa.'); };
+  $('#logout').onclick = logout;
+  $('#addMem').onclick = () => showTest({ id: newId(), cancel: () => { enterApp(); openTab('perfil'); } }, (mem) => { st.members[mem.id] = mem; syncTest(); save(); enterApp(); openTab('perfil'); generate(); toast(`Listo: ${mem.nombre} ya está en el menú.`); });
+}
+function openTab(t) { document.querySelector(`[data-tab="${t}"]`).click(); }
+async function logout() {
+  if (unsub) unsub(); unsub = null; saveHook = null;
+  try { await Cloud.signOut(); } catch (e) { /* */ }
+  sess = null; saveSess(); localStorage.removeItem(LS);
+  st = normalize(); ui.who = null;
+  showAuth('in');
+}
+document.addEventListener('click', (e) => {
+  const a = e.target.closest('[data-auth]'); if (a) { showAuth(a.dataset.auth); return; }
+  const w = e.target.closest('[data-who]'); if (w) { ui.who = w.dataset.who; render(); return; }
+  const r = e.target.closest('[data-retest]');
+  if (r) { const m = st.members[r.dataset.retest]; showTest({ ...m, cancel: () => { enterApp(); openTab('perfil'); } }, (mem) => { st.members[mem.id] = mem; syncTest(); save(); enterApp(); openTab('perfil'); generate(); toast('Test actualizado y menú rehecho.'); }); return; }
+  const rm = e.target.closest('[data-rmmem]');
+  if (rm) { const m = st.members[rm.dataset.rmmem]; if (confirm(`¿Quitar a ${m.nombre} del menú?`)) { delete st.members[m.id]; delete st.plans[m.id]; save(); renderPerfil(); generate(); } }
+});
+document.addEventListener('change', (e) => { if (e.target.id === 'listWho') { ui.listAll = e.target.value === 'all'; renderList(); } });
+
+boot();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
 </script>
 
