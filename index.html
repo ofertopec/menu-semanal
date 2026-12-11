@@ -111,6 +111,9 @@
   .x { background: none; border: 0; font-size: 24px; line-height: 1; cursor: pointer; color: var(--muted); }
   .ing { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
   ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 8px; }
+  .newtag { font-size: 11px; font-weight: 700; color: var(--accent); }
+  .reptag { font-size: 11px; font-weight: 700; color: var(--warn); }
+  .veto { display: flex; gap: 8px; align-items: flex-start; background: #faf9f5; border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; margin-bottom: 12px; font-size: 14px; }
   .alt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
   .alt:hover { border-color: var(--accent); background: var(--accent-soft); }
   .delta { font-size: 13px; font-weight: 700; }
@@ -388,9 +391,22 @@ const FOTOS = {
   "f-pina": "fotos/f-pina.jpg",
   "f-mandarina": "fotos/f-mandarina.jpg",
   "f-frutilla": "fotos/f-frutilla.jpg",
-  "f-yogur-fruta": "fotos/f-yogur-fruta.jpg"
+  "f-yogur-fruta": "fotos/f-yogur-fruta.jpg",
+  "p-pollo-sudado": "fotos/p-pollo-sudado.jpg",
+  "p-pollo-salteado": "fotos/p-pollo-salteado.jpg",
+  "p-pollo-tomate": "fotos/p-pollo-tomate.jpg",
+  "p-pollo-achiote": "fotos/p-pollo-achiote.jpg",
+  "p-carne-salteada": "fotos/p-carne-salteada.jpg",
+  "p-carne-mechada": "fotos/p-carne-mechada.jpg",
+  "p-hamburguesa": "fotos/p-hamburguesa.jpg",
+  "p-cerdo-horno": "fotos/p-cerdo-horno.jpg",
+  "p-tilapia-sudado": "fotos/p-tilapia-sudado.jpg",
+  "p-tilapia-horno": "fotos/p-tilapia-horno.jpg",
+  "p-atun-salteado": "fotos/p-atun-salteado.jpg",
+  "h-atun-aguacate": "fotos/h-atun-aguacate.jpg",
+  "h-carne-desayuno": "fotos/h-carne-desayuno.jpg"
 };
-const CREDITOS = {"h-revueltos": {"a": "Huangdan2060", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Hunan_cuisine,_stir-fried_tomato_with_eggs.jpg"}, "h-fritos": {"a": "E4024", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Fried_eggs_in_a_sahan.jpg"}, "h-duros": {"a": "Ramesh NG", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg"}, "h-tibios": {"a": "Kolforn (Kolforn) I'd appreciate if you could mail me (Kolfo", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:-2019-12-06_Boiled_egg_with_toasted_soliders,_Trimingham.JPG"}, "h-omelette-queso": {"a": "Philipp Michel Reichold", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Four_cheese_omelet_with_EVOO.jpg"}, "h-omelette-verduras": {"a": "TriptaG", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG"}, "h-cebollin": {"a": "Aw58", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Jajecznica_ze_szczypiorkiem_-_17.05.2026.jpg"}, "h-aguacate": {"a": "Sannidhishetty", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Avocado_Toast_with_Boiled_Eggs_%26_Berry_Seed_Bowl.jpg"}, "b-molde": {"a": "Rainer Z ...", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Toast-2.jpg"}, "b-salmas": {"a": "Dwight Burdette", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Tostitos_white_corn_Scoops.JPG"}, "b-grile": {"a": "Famartin", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:2020-05-03_09_49_02_A_sample_of_General_Mills_Cinnamon_Toast_Crunch_cereal_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg"}, "b-verde": {"a": "Edithobayaa1", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_ripped_plantain_on_display_in_Ghana.jpg"}, "b-maduro": {"a": "SandisterTei", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Charcoal_Roasted_Ripe_Plantain.jpg"}, "d-te": {"a": "Sm faysal", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:A_cup_of_black_tea_from_Srimangal_Bangladesh.jpg"}, "d-horchata": {"a": "SimonLuzuriaga", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Vaso_de_horchata_lojana.jpg"}, "d-cafe": {"a": "Andy Li", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9_con_leche_-_Perch_on_the_Pier_2026-05-07.jpg"}, "d-cafe-negro": {"a": "Julius Schorzman", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG"}, "p-seco-pollo": {"a": "Maryte Peralta", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_Pollo.jpg"}, "p-pollo-horno": {"a": "Horacio Cambeiro", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Pollo_al_horno_acompa%C3%B1ado_de_Savora_y_ensalada_rusa,_servido_en_plato_individual.jpg"}, "p-pechuga-plancha": {"a": "Ovruni", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Pollo_a_la_Plancha.jpg"}, "p-pollo-apanado": {"a": "Wiki.cullin", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Wiener_Schnitzel_-_Chicken_with_Cheese_Sauce_-_plus_Frites_and_a_Green_Salad_-_Walvis_Bay,_Namibia.jpg"}, "p-pollo-guisado": {"a": "Juan Emilio Prades Bel", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Jamoncitos_de_pollo_guisados_al_lim%C3%B3n.jpg"}, "p-carne-asada": {"a": "Missvain", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Carne_asada_at_Taqueria_La_Hacienda_-_December_2022_-_Sarah_Stierch.jpg"}, "p-bistec": {"a": "E4024", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Steak_and_onions.jpg"}, "p-seco-carne": {"a": "Diego Crespo", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo.jpg"}, "p-estofado": {"a": "Juan Emilio Prades Bel", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Plato_de_estofado_de_carne_y_patatas.jpg"}, "p-albondigas": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Alb%C3%B3ndigas_de_carne_con_arroz_blanco_y_salsa_de_tomate_picante.jpg"}, "p-picadillo": {"a": "Cary Bass", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Picadillo_and_rice.jpg"}, "p-chuleta": {"a": "Juan Emilio Prades Bel", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Chuleta_de_cerdo_cocinada_a_la_brasa_(Albarrac%C3%ADn,_Teruel).jpg"}, "p-fritada": {"a": "Agencia de Noticias ANDES", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:CUENCA_-_CIUDAD_-_GENTE_-_GASTRONOM%C3%8DA_(18136357868).jpg"}, "p-seco-chancho": {"a": "Kevinmero", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo_(gastronom%C3%ADa_Ecuatoriana).jpg"}, "p-tilapia-frita": {"a": "PapiPijuan", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Comida_de_la_Playa_de_Santa_Ver%C3%B3nica.jpg"}, "p-tilapia-plancha": {"a": "Rberchie", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Grilled_tilapia_fillet.jpg"}, "p-atun-encebollado": {"a": "Kritzolina", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_salad_with_onions_and_tuna.jpg"}, "p-tortilla-huevo": {"a": "Dr.Kerollos", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Egga_(%D8%B9%D8%AC%D8%A9_%D8%A7%D9%84%D8%A8%D9%8A%D8%B6_)_(cropped).jpg"}, "p-queso-plancha": {"a": "Hmioannou", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Grilled_Halloumi.jpg"}, "c-arroz": {"a": "Guilhem Vellut from Paris, France", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:White_rice,_Resto_des_Amis,_Montparnasse,_Paris_001.jpg"}, "c-arroz-maduro": {"a": "Globalgab", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:African_Fried_Rice_with_Fried_Plantain_and_Beef.jpg"}, "c-arroz-lenteja": {"a": "J Doll", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Lentils_And_Rice_(140491283).jpeg"}, "c-arroz-frejol": {"a": "JONAVIAG", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:IMAG-2017091615532305.jpg"}, "c-papas": {"a": "benjgibbs", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled,_floury_potatoes_(5299865427).jpg"}, "c-papas-doradas": {"a": "Punker1999", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_potatoes_in_bowl.jpg"}, "c-pure": {"a": "Renee Comet (photographer)", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:MashedPotatoes.jpg"}, "c-patacones": {"a": "Jdvillalobos", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Patacones.JPG"}, "c-maduro": {"a": "Umabruka", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Fried_dodo.jpg"}, "c-yuca": {"a": "Nubelbariloe", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled_cassava,.jpg"}, "c-mote": {"a": "Dtarazona", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:Mote_hervido_17052010.JPG"}, "e-lechuga-tomate": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Lettuce,_Tomato_and_Onion_Salad_-_Traditional_Side_Dish_for_Argentine_Asado.png"}, "e-curtido": {"a": "Fatimahope", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_onion_salad.jpg"}, "e-pepino": {"a": "Daderot", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_and_cucumber_salad_-_Boston,_MA.jpg"}, "e-col": {"a": "Johnnybam", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Large_Container_of_Shredded_Cabbage_and_Carrots_for_Coleslaw.jpg"}, "e-remolacha": {"a": "Lili Arsova", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%BB%D0%B0%D1%82%D0%B0_%D0%BC%D0%B5%D1%88%D0%B0%D0%BD%D0%B0.jpg"}, "e-aguacate": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Argentine_avocado_salad_with_tomato_and_red_bell_pepper_in_a_glass_bowl.jpg"}, "e-brocoli": {"a": "Acabashi", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Sunday_roast_vegetable_side_dish_at_The_Stag,_Little_Easton,_Essex,_England.jpg"}, "e-mixta": {"a": "Brassluff", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Salad_combined_together_and_made_on_the_plate.jpg"}, "h-yogur-avena": {"a": "T.Tseng", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Fruit,_yogurt,_granola_(33887713066).jpg"}, "h-queso-tomate": {"a": "MOs810", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Insalata_Caprese_(from_Poznan).JPG"}, "h-pollo-desmechado": {"a": "El Mono Español", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tinga.jpg"}, "h-atun-tomate": {"a": "stef yau", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Open_faced_tuna_sandwich_with_cherry_tomato_and_guacamole_spread.jpg"}, "f-guineo": {"a": "Krzysztof Golik", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Bananas_on_black_background_02.jpg"}, "f-manzana": {"a": "Abhijit Tembhekar from Mumbai, India", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Red_Apple.jpg"}, "f-papaya": {"a": "Evening42", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Papaya_cubes.jpg"}, "f-pina": {"a": "Judgefloro", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:1611Del_Monte_Pineapple_Chunks_02.jpg"}, "f-mandarina": {"a": "Jacek Halicki", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:2023_Mandarynki.jpg"}, "f-frutilla": {"a": "Hayan Alhasan", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Bowl_of_fresh_strawberries_on_a_tray.jpg"}, "f-yogur-fruta": {"a": "Jumbocombo0811", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Yogurt_fruit_bowl.jpg"}};
+const CREDITOS = {"h-revueltos": {"a": "Huangdan2060", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Hunan_cuisine,_stir-fried_tomato_with_eggs.jpg"}, "h-fritos": {"a": "E4024", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Fried_eggs_in_a_sahan.jpg"}, "h-duros": {"a": "Ramesh NG", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled_Egg_-_Crossection.jpg"}, "h-tibios": {"a": "Kolforn (Kolforn) I'd appreciate if you could mail me (Kolfo", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:-2019-12-06_Boiled_egg_with_toasted_soliders,_Trimingham.JPG"}, "h-omelette-queso": {"a": "Philipp Michel Reichold", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Four_cheese_omelet_with_EVOO.jpg"}, "h-omelette-verduras": {"a": "TriptaG", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Vegetable_Omelette_with_slice_of_bread_and_chutney.JPG"}, "h-cebollin": {"a": "Aw58", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Jajecznica_ze_szczypiorkiem_-_17.05.2026.jpg"}, "h-aguacate": {"a": "Sannidhishetty", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Avocado_Toast_with_Boiled_Eggs_%26_Berry_Seed_Bowl.jpg"}, "b-molde": {"a": "Rainer Z ...", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Toast-2.jpg"}, "b-salmas": {"a": "Dwight Burdette", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Tostitos_white_corn_Scoops.JPG"}, "b-grile": {"a": "Famartin", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:2020-05-03_09_49_02_A_sample_of_General_Mills_Cinnamon_Toast_Crunch_cereal_in_the_Franklin_Farm_section_of_Oak_Hill,_Fairfax_County,_Virginia.jpg"}, "b-verde": {"a": "Edithobayaa1", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_ripped_plantain_on_display_in_Ghana.jpg"}, "b-maduro": {"a": "SandisterTei", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Charcoal_Roasted_Ripe_Plantain.jpg"}, "d-te": {"a": "Sm faysal", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:A_cup_of_black_tea_from_Srimangal_Bangladesh.jpg"}, "d-horchata": {"a": "SimonLuzuriaga", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Vaso_de_horchata_lojana.jpg"}, "d-cafe": {"a": "Andy Li", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Caf%C3%A9_con_leche_-_Perch_on_the_Pier_2026-05-07.jpg"}, "d-cafe-negro": {"a": "Julius Schorzman", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:A_small_cup_of_coffee.JPG"}, "p-seco-pollo": {"a": "Maryte Peralta", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_Pollo.jpg"}, "p-pollo-horno": {"a": "Horacio Cambeiro", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Pollo_al_horno_acompa%C3%B1ado_de_Savora_y_ensalada_rusa,_servido_en_plato_individual.jpg"}, "p-pechuga-plancha": {"a": "Ovruni", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Pollo_a_la_Plancha.jpg"}, "p-pollo-apanado": {"a": "Wiki.cullin", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Wiener_Schnitzel_-_Chicken_with_Cheese_Sauce_-_plus_Frites_and_a_Green_Salad_-_Walvis_Bay,_Namibia.jpg"}, "p-pollo-guisado": {"a": "Juan Emilio Prades Bel", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Jamoncitos_de_pollo_guisados_al_lim%C3%B3n.jpg"}, "p-carne-asada": {"a": "Missvain", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Carne_asada_at_Taqueria_La_Hacienda_-_December_2022_-_Sarah_Stierch.jpg"}, "p-bistec": {"a": "E4024", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Steak_and_onions.jpg"}, "p-seco-carne": {"a": "Diego Crespo", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo.jpg"}, "p-estofado": {"a": "Juan Emilio Prades Bel", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Plato_de_estofado_de_carne_y_patatas.jpg"}, "p-albondigas": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Alb%C3%B3ndigas_de_carne_con_arroz_blanco_y_salsa_de_tomate_picante.jpg"}, "p-picadillo": {"a": "Cary Bass", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Picadillo_and_rice.jpg"}, "p-chuleta": {"a": "Juan Emilio Prades Bel", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Chuleta_de_cerdo_cocinada_a_la_brasa_(Albarrac%C3%ADn,_Teruel).jpg"}, "p-fritada": {"a": "Agencia de Noticias ANDES", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:CUENCA_-_CIUDAD_-_GENTE_-_GASTRONOM%C3%8DA_(18136357868).jpg"}, "p-seco-chancho": {"a": "Kevinmero", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Seco_de_chivo_(gastronom%C3%ADa_Ecuatoriana).jpg"}, "p-tilapia-frita": {"a": "PapiPijuan", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Comida_de_la_Playa_de_Santa_Ver%C3%B3nica.jpg"}, "p-tilapia-plancha": {"a": "Rberchie", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Grilled_tilapia_fillet.jpg"}, "p-atun-encebollado": {"a": "Kritzolina", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_salad_with_onions_and_tuna.jpg"}, "p-tortilla-huevo": {"a": "Dr.Kerollos", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Egga_(%D8%B9%D8%AC%D8%A9_%D8%A7%D9%84%D8%A8%D9%8A%D8%B6_)_(cropped).jpg"}, "p-queso-plancha": {"a": "Hmioannou", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Grilled_Halloumi.jpg"}, "c-arroz": {"a": "Guilhem Vellut from Paris, France", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:White_rice,_Resto_des_Amis,_Montparnasse,_Paris_001.jpg"}, "c-arroz-maduro": {"a": "Globalgab", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:African_Fried_Rice_with_Fried_Plantain_and_Beef.jpg"}, "c-arroz-lenteja": {"a": "J Doll", "l": "CC BY 3.0", "u": "https://commons.wikimedia.org/wiki/File:Lentils_And_Rice_(140491283).jpeg"}, "c-arroz-frejol": {"a": "JONAVIAG", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:IMAG-2017091615532305.jpg"}, "c-papas": {"a": "benjgibbs", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled,_floury_potatoes_(5299865427).jpg"}, "c-papas-doradas": {"a": "Punker1999", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_potatoes_in_bowl.jpg"}, "c-pure": {"a": "Renee Comet (photographer)", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:MashedPotatoes.jpg"}, "c-patacones": {"a": "Jdvillalobos", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Patacones.JPG"}, "c-maduro": {"a": "Umabruka", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Fried_dodo.jpg"}, "c-yuca": {"a": "Nubelbariloe", "l": "CC BY 4.0", "u": "https://commons.wikimedia.org/wiki/File:Boiled_cassava,.jpg"}, "c-mote": {"a": "Dtarazona", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:Mote_hervido_17052010.JPG"}, "e-lechuga-tomate": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Lettuce,_Tomato_and_Onion_Salad_-_Traditional_Side_Dish_for_Argentine_Asado.png"}, "e-curtido": {"a": "Fatimahope", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_onion_salad.jpg"}, "e-pepino": {"a": "Daderot", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Tomato_and_cucumber_salad_-_Boston,_MA.jpg"}, "e-col": {"a": "Johnnybam", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Large_Container_of_Shredded_Cabbage_and_Carrots_for_Coleslaw.jpg"}, "e-remolacha": {"a": "Lili Arsova", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:%D0%A1%D0%B0%D0%BB%D0%B0%D1%82%D0%B0_%D0%BC%D0%B5%D1%88%D0%B0%D0%BD%D0%B0.jpg"}, "e-aguacate": {"a": "Horacio Cambeiro", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Argentine_avocado_salad_with_tomato_and_red_bell_pepper_in_a_glass_bowl.jpg"}, "e-brocoli": {"a": "Acabashi", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Sunday_roast_vegetable_side_dish_at_The_Stag,_Little_Easton,_Essex,_England.jpg"}, "e-mixta": {"a": "Brassluff", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Salad_combined_together_and_made_on_the_plate.jpg"}, "h-yogur-avena": {"a": "T.Tseng", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Fruit,_yogurt,_granola_(33887713066).jpg"}, "h-queso-tomate": {"a": "MOs810", "l": "CC BY-SA 3.0", "u": "https://commons.wikimedia.org/wiki/File:Insalata_Caprese_(from_Poznan).JPG"}, "h-pollo-desmechado": {"a": "El Mono Español", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Tinga.jpg"}, "h-atun-tomate": {"a": "stef yau", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Open_faced_tuna_sandwich_with_cherry_tomato_and_guacamole_spread.jpg"}, "f-guineo": {"a": "Krzysztof Golik", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Bananas_on_black_background_02.jpg"}, "f-manzana": {"a": "Abhijit Tembhekar from Mumbai, India", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Red_Apple.jpg"}, "f-papaya": {"a": "Evening42", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Papaya_cubes.jpg"}, "f-pina": {"a": "Judgefloro", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:1611Del_Monte_Pineapple_Chunks_02.jpg"}, "f-mandarina": {"a": "Jacek Halicki", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:2023_Mandarynki.jpg"}, "f-frutilla": {"a": "Hayan Alhasan", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Bowl_of_fresh_strawberries_on_a_tray.jpg"}, "f-yogur-fruta": {"a": "Jumbocombo0811", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Yogurt_fruit_bowl.jpg"}, "p-pollo-sudado": {"a": "FBenjr123", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Chicken_stew_with_mixed_vegetables.jpg"}, "p-pollo-salteado": {"a": "jeffreyw", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Chicken_and_snow_peas_with_stir_fried_green_beans_(15666974844).jpg"}, "p-pollo-tomate": {"a": "Daderot", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Chicken_breast,_tomatoes,_and_tomato_sauce_on_penne_-_Massachusetts.jpg"}, "p-pollo-achiote": {"a": "andrusdevelopment", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Tandoori_Chicken_01.jpg"}, "p-carne-salteada": {"a": "jeffreyw", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Beef_and_Pea_Pod_Stir_Fry_(4423896316).jpg"}, "p-carne-mechada": {"a": "El Mono Español", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Ropa_vieja_plato_cubano_por_excelencia_1.jpg"}, "p-hamburguesa": {"a": "Lucas, cropped from PDphoto.org", "l": "Public domain", "u": "https://commons.wikimedia.org/wiki/File:Hamburger_patty.jpg"}, "p-cerdo-horno": {"a": "Shixart1985", "l": "CC BY 2.0", "u": "https://commons.wikimedia.org/wiki/File:Roasted_pork_leg_served_with_golden_potatoes_and_fresh_vegetables.jpg"}, "p-tilapia-sudado": {"a": "Bicanski on Pixnio", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Fish_tomato_stew.jpg"}, "p-tilapia-horno": {"a": "FitTasteTic", "l": "CC BY-SA 2.0", "u": "https://commons.wikimedia.org/wiki/File:Baked_Fish_with_Tomatoes_and_Salad.jpg"}, "p-atun-salteado": {"a": "Zarate123", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Ginisang_petsay_with_tuna_and_egg.jpg"}, "h-atun-aguacate": {"a": "Daderot", "l": "CC0", "u": "https://commons.wikimedia.org/wiki/File:Tuna_steak_and_avocado,_with_diced_tomatoes_and_corn,_olive_oil,_and_black_pepper_-_Massachusetts.jpg"}, "h-carne-desayuno": {"a": "Daderot", "l": "CC BY-SA 4.0", "u": "https://commons.wikimedia.org/wiki/File:Ground_beef,_cherry_tomatoes,_tomato_sauce,_and_black_pepper_on_rotini_-_Massachusetts.jpg"}};
 /*FOTOS-FIN*/
 </script>
 <script>
@@ -546,6 +562,12 @@ const PARTES = [
   { id: 'h-yogur-avena', k: 'huevo', alt: 1, n: 'Yogur natural con avena y guineo', t: 3,
     i: { yogur: 180, avena: 30, guineo: 0.5 },
     s: ['Sirve el yogur en un plato hondo.', 'Agrega la avena y el guineo en rodajas.'] },
+  { id: 'h-atun-aguacate', k: 'huevo', alt: 1, n: 'Atún con aguacate', t: 5,
+    i: { atun: 70, aguacate: 0.25, tomate: 30, limon: 0.2, sal: 0.5 },
+    s: ['Escurre el atún.', 'Aplasta el aguacate con limón y sal, mezcla con el atún y el tomate picado.'] },
+  { id: 'h-carne-desayuno', k: 'huevo', alt: 1, n: 'Carne molida con tomate', t: 15,
+    i: { molida: 70, tomate: 40, cebolla: 10, ajo: 0.5, aceite: 2, sal: 1 },
+    s: ['Sofríe la cebolla y el ajo, agrega la carne y desgránala 6 min.', 'Suma el tomate picado y cocina 4 min más.'] },
   { id: 'h-queso-tomate', k: 'huevo', alt: 1, n: 'Queso fresco con tomate y aguacate', t: 5,
     i: { queso: 70, tomate: 60, aguacate: 0.2, sal: 0.5 },
     s: ['Corta el queso en tajadas y el tomate en rodajas.', 'Sirve con el aguacate en láminas y una pizca de sal.'] },
@@ -630,6 +652,39 @@ const PARTES = [
   { id: 'p-atun-encebollado', k: 'prot', p: 'pescado', n: 'Atún encebollado', t: 10, f: 'tallarin-atun', cb: ['c-arroz', 'c-yuca', 'c-patacones'],
     i: { atun: 120, cebolla: 40, tomate: 40, limon: 0.4, cilantro: 0.1, aceite: 3, sal: 1 },
     s: ['Corta cebolla y tomate en plumas y cúrtelos con limón y sal 5 min.', 'Mezcla con el atún escurrido, un chorrito de aceite y cilantro.'] },
+  { id: 'p-pollo-sudado', k: 'prot', p: 'pollo', n: 'Pollo sudado con verduras', t: 35, cb: ['c-arroz', 'c-papas', 'c-yuca'],
+    i: { muslo: 220, tomate: 60, cebolla: 30, zanahoria: 40, pimiento: 0.2, ajo: 1, cilantro: 0.1, comino: 0.5, aceite: 3, sal: 2 },
+    s: ['Pon en una olla el pollo sin piel con la cebolla, el pimiento y el tomate en plumas, la zanahoria en rodajas, ajo, comino y sal.', 'Agrega ½ taza de agua, tapa y cocina a fuego bajo 30 min (se cocina en su propio vapor).', 'Termina con cilantro picado.'] },
+  { id: 'p-pollo-salteado', k: 'prot', p: 'pollo', n: 'Pollo salteado con vainitas y zanahoria', t: 20, cb: ['c-arroz', 'c-papas'],
+    i: { pechuga: 140, vainita: 50, zanahoria: 40, pimiento: 0.2, ajo: 1, aceite: 5, sal: 2 },
+    s: ['Corta la pechuga en tiras y sazónala con ajo y sal.', 'Saltéala en sartén muy caliente con el aceite 5 min y retírala.', 'En la misma sartén saltea la vainita, la zanahoria y el pimiento en tiras 4 min; vuelve a poner el pollo y mezcla.'] },
+  { id: 'p-pollo-tomate', k: 'prot', p: 'pollo', n: 'Pechuga en salsa de tomate', t: 25, cb: ['c-arroz', 'c-papas', 'c-pure'],
+    i: { pechuga: 140, tomate: 80, cebolla: 20, ajo: 1, pasta: 10, comino: 0.3, aceite: 4, sal: 2 },
+    s: ['Dora los filetes de pechuga sazonados 3 min por lado y retíralos.', 'Sofríe la cebolla y el ajo, agrega el tomate licuado y la pasta.', 'Vuelve a poner el pollo y cocina tapado 12 min.'] },
+  { id: 'p-pollo-achiote', k: 'prot', p: 'pollo', n: 'Muslos al horno con achiote', t: 45, cb: ['c-papas-doradas', 'c-mote', 'c-arroz'],
+    i: { muslo: 220, achiote: 3, ajo: 1, comino: 1, limon: 0.3, sal: 2 },
+    s: ['Quita la piel a los muslos y adóbalos con achiote, ajo, comino, limón y sal.', 'Hornea a 200 °C unos 40 min, volteando a la mitad.'] },
+  { id: 'p-carne-salteada', k: 'prot', p: 'res', n: 'Carne salteada con verduras', t: 20, cb: ['c-arroz', 'c-papas'],
+    i: { pulpa: 130, tomate: 60, cebolla: 30, pimiento: 0.25, ajo: 1, comino: 0.3, aceite: 5, sal: 2 },
+    s: ['Corta la carne en tiras finas y sazónala con ajo, comino y sal.', 'Saltéala a fuego alto 3 min y retírala.', 'Saltea la cebolla, el pimiento y el tomate en tiras 3 min y mezcla con la carne.'] },
+  { id: 'p-carne-mechada', k: 'prot', p: 'res', n: 'Carne desmechada en salsa', t: 70, cb: ['c-arroz', 'c-mote', 'c-papas'],
+    i: { pulpa: 130, tomate: 60, cebolla: 30, pimiento: 0.2, ajo: 1, comino: 0.5, achiote: 2, sal: 2 },
+    s: ['Cocina la carne en agua con sal y ajo 50 min (20 en olla de presión) y desmenúzala.', 'Haz un refrito de cebolla, pimiento, tomate, comino y achiote.', 'Mezcla la carne con el refrito y ½ taza del caldo; cocina 10 min.'] },
+  { id: 'p-hamburguesa', k: 'prot', p: 'res', n: 'Hamburguesa casera a la plancha', t: 20, cb: ['c-papas', 'c-papas-doradas', 'c-arroz'],
+    i: { molida: 130, cebolla: 15, ajo: 0.5, comino: 0.3, aceite: 3, sal: 1.5 },
+    s: ['Mezcla la carne con la cebolla muy picada, ajo, comino y sal; forma tortitas delgadas.', 'Cocínalas en sartén caliente con muy poco aceite 4 min por lado. Se sirven sin pan.'] },
+  { id: 'p-cerdo-horno', k: 'prot', p: 'cerdo', n: 'Pierna de cerdo al horno', t: 70, cb: ['c-mote', 'c-papas', 'c-arroz'],
+    i: { cerdo: 150, ajo: 1.5, comino: 1, limon: 0.4, sal: 2 },
+    s: ['Adoba la pierna en trozos con ajo, comino, limón y sal (mejor desde la noche anterior).', 'Hornea tapada con papel aluminio a 180 °C 45 min y destapada 15 min más.'] },
+  { id: 'p-tilapia-sudado', k: 'prot', p: 'pescado', n: 'Sudado de tilapia', t: 25, cb: ['c-arroz', 'c-yuca'],
+    i: { tilapia: 150, tomate: 70, cebolla: 30, pimiento: 0.2, ajo: 1, cilantro: 0.1, limon: 0.2, aceite: 3, sal: 2 },
+    s: ['Haz una cama de cebolla, tomate y pimiento en plumas con ajo y sal en una sartén con tapa.', 'Pon encima la tilapia sazonada con limón y sal, agrega ¼ taza de agua.', 'Tapa y cocina 10–12 min a fuego medio; termina con cilantro.'] },
+  { id: 'p-tilapia-horno', k: 'prot', p: 'pescado', n: 'Tilapia al horno con tomate', t: 25, cb: ['c-papas', 'c-arroz'],
+    i: { tilapia: 150, tomate: 50, ajo: 1, limon: 0.3, aceite: 4, sal: 2 },
+    s: ['Pon la tilapia en una fuente, sazona con ajo, limón y sal.', 'Cubre con rodajas de tomate y un chorrito de aceite.', 'Hornea a 200 °C 15–18 min.'] },
+  { id: 'p-atun-salteado', k: 'prot', p: 'pescado', n: 'Atún salteado con verduras', t: 15, cb: ['c-arroz', 'c-papas'],
+    i: { atun: 120, vainita: 40, zanahoria: 30, pimiento: 0.2, ajo: 0.5, aceite: 3, sal: 0.5 },
+    s: ['Saltea la zanahoria y la vainita en tiras con el ajo y el aceite 5 min.', 'Agrega el pimiento y el atún escurrido; mezcla 2 min. Casi no necesita sal: el atún ya trae.'] },
   { id: 'p-tortilla-huevo', k: 'prot', p: 'huevo', n: 'Tortilla de huevo con verduras', t: 15, m: ['merienda'],
     i: { huevo: 2, pimiento: 0.2, tomate: 30, cebolla: 20, queso: 20, aceite: 5, sal: 1 },
     s: ['Sofríe las verduras picadas.', 'Agrega los huevos batidos y el queso; cocina tapado a fuego bajo 6 min.'] },
@@ -911,7 +966,7 @@ const DEFAULT = {
   mode: 'casa',     // 'casa' = un menú para todos · 'cada' = un menú por persona
   members: {},      // { id: respuestas del test }
   plans: { casa: [] }, // [{ d, m, x: { huevo|base|bebida|prot|carb|ens|fruta: parteId }, lock }]
-  have: {}, prices: {}, history: [], updatedAt: 0,
+  have: {}, prices: {}, history: [], vetadas: [], updatedAt: 0,
 };
 const ui = { who: null, listAll: false };
 function normalize(raw = {}) {
@@ -920,7 +975,7 @@ function normalize(raw = {}) {
   d.settings = { ...DEFAULT.settings, ...(raw.settings || {}) };
   d.plans = { casa: [], ...(raw.plans || {}) };
   d.mode = 'casa'; // siempre un solo menú y una sola compra; cambian las porciones
-  d.members = raw.members || {}; d.have = raw.have || {}; d.prices = raw.prices || {}; d.history = raw.history || [];
+  d.members = raw.members || {}; d.have = raw.have || {}; d.prices = raw.prices || {}; d.history = raw.history || []; d.vetadas = raw.vetadas || [];
   return attachPlan(d);
 }
 // st.plan apunta al menú que se está viendo (el de la casa o el de la persona elegida)
@@ -1006,6 +1061,7 @@ const usedTotal = (plan = st.plan) => buildList(plan).filter((it) => !isHave(it.
 function allowed(x, m) {
   const s = st.settings;
   if (x.t > s.maxTime) return false;
+  if ((st.vetadas || []).includes(x.id)) return false; // "no me gusta, no volver a ponerlo"
   if (x.k === 'prot' && m && x.m && !x.m.includes(m)) return false;
   if (x.k === 'base' && !s.bases.includes(x.id)) return false;
   return eaters().every((e) => e.std || allowedFor(x, e));
@@ -1052,7 +1108,7 @@ function okVariety(plan, idx, k, id, tier) {
     if (['res', 'cerdo'].includes(x.p) && plan.filter((o, j) => j !== idx && o.x.prot && ['res', 'cerdo'].includes(P[o.x.prot].p)).length >= 3) return false; // carne roja máx. 3
     if (tier >= 1 && [prevD, nextD].some((o) => o && o.x.prot && P[o.x.prot].p === x.p)) return false;
     const uses = plan.filter((o, j) => j !== idx && o.x.prot === id).length;
-    if (uses >= 2 || (tier >= 1 && uses)) return false;
+    if ((tier >= 0 && uses >= 2) || (tier >= 1 && uses)) return false; // tier -1: cambio a mano, solo reglas de salud
     if (tier >= 2 && st.history.includes(id)) return false;
     if (['huevo', 'queso'].includes(x.p) && plan.filter((o, j) => j !== idx && o.x.prot && ['huevo', 'queso'].includes(P[o.x.prot].p)).length >= 2) return false;
     return true;
@@ -1221,7 +1277,7 @@ function mealHTML(sl) {
       ${kcalLine(sl)}
       ${ks.map((k) => `<div class="part"><span class="pi">${KICON[k]}</span><span class="t" data-meal="${sl.i}">${P[sl.x[k]].n}</span><button class="sw" data-swap="${sl.i}" data-k="${k}" title="Cambiar">↻</button></div>`).join('')}
     </div></div>
-    <div class="acts"><button class="btn sm lock ${sl.lock ? 'on' : ''}" data-lock="${sl.i}" title="Fijar: no cambia al regenerar ni al ajustar">${sl.lock ? 'Fijado' : 'Fijar'}</button></div>
+    <div class="acts"><button class="btn sm" data-mswap="${sl.i}" title="Cambiar todo el plato por otro">Cambiar</button><button class="btn sm lock ${sl.lock ? 'on' : ''}" data-lock="${sl.i}" title="Fijar: no cambia al regenerar ni al ajustar">${sl.lock ? 'Fijado' : 'Fijar'}</button></div>
   </div>`;
 }
 function renderList() {
@@ -1411,19 +1467,78 @@ function alergTags(x) {
   const a = new Set(Object.keys(x.i).flatMap((id) => INGREDIENTES[id].a || []));
   return [...a].map((t) => `<span class="tag">${ALERGENOS[t]}</span>`).join('');
 }
+// ---------- Cambiar la comida completa ----------
+const MAINK = { desayuno: 'huevo', refrigerio: 'fruta', almuerzo: 'prot', merienda: 'prot' };
+const corto = (o) => `${DIAS[o.d].slice(0, 3).toLowerCase()} ${COMIDAS[o.m].toLowerCase()}`;
+// En qué otras comidas de la semana ya aparece esta preparación
+function weekUses(id, i, plan = st.plan) { return plan.filter((o, j) => j !== i && Object.values(o.x).includes(id)).map(corto); }
+function repTag(id, i) {
+  const u = weekUses(id, i);
+  return u.length ? `<span class="reptag">Ya está el ${u.slice(0, 2).join(' y el ')}</span>` : `<span class="newtag">No se repite en tu semana</span>`;
+}
+let mopts = [];
+function openMealSwap(i) {
+  const sl = st.plan[i]; const mk = MAINK[sl.m]; const base = listTotal(); const f0 = weekFaults(st.plan);
+  const cur = mealTitle(sl); const seen = new Set([cur]);
+  mopts = [];
+  for (const x of candidates(mk, sl.m)) {
+    if (x.id === sl.x[mk]) continue;
+    // reglas de nutricionista: se muestran igual, pero avisadas y al final
+    const avisos = [];
+    if (x.fr && st.plan.some((o, j) => j !== i && isFried(o))) avisos.push('Sería la 2.ª fritura de la semana');
+    if (x.p && st.plan.some((o, j) => j !== i && o.d === sl.d && o.m !== 'desayuno' && o.x.prot && P[o.x.prot].p === x.p)) avisos.push(`Ese día ya hay ${PROTEINAS[x.p].toLowerCase()}`);
+    if (['res', 'cerdo'].includes(x.p) && !['res', 'cerdo'].includes((P[sl.x[mk]] || {}).p) && st.plan.filter((o, j) => j !== i && o.x.prot && ['res', 'cerdo'].includes(P[o.x.prot].p)).length >= 3) avisos.push('Pasaría de 3 carnes rojas en la semana');
+    const plan = st.plan.map((o) => ({ ...o, x: { ...o.x } }));
+    plan[i].x = { [mk]: x.id };
+    for (const k of partsOf(sl.m)) if (k !== mk) { const id = pickPart(plan, i, k, 2); if (id) plan[i].x[k] = id; }
+    const t = mealTitle(plan[i]); if (seen.has(t)) continue; seen.add(t);
+    const uses = weekUses(x.id, i, plan);
+    const sameDish = plan.some((o, j) => j !== i && o.m === sl.m && mealTitle(o) === t);
+    if (weekFaults(plan) > f0) avisos.push('La semana se queda sin pescado o menestra');
+    mopts.push({ x: plan[i].x, t, uses, rep: uses.length > 0 || sameDish, regla: avisos.length > 0, avisos, d: listTotal(plan) - base, sl: plan[i] });
+  }
+  mopts.sort((a, b) => a.regla - b.regla || a.rep - b.rep || a.d - b.d);
+  const main = P[sl.x[mk]];
+  openModal(`
+    <div class="hd"><div><h2>Cambiar ${COMIDAS[sl.m].toLowerCase()} · ${DIAS[sl.d]}</h2>
+      <div class="sub">Ahora: ${cur}. Primero van los platos que no se repiten en tu semana; la diferencia es sobre el total de tu compra.</div></div>
+      <button class="x" data-close>×</button></div>
+    <div class="bd">
+      <label class="veto"><input type="checkbox" id="vetoChk"><span>No me gusta <b>${main.n.toLowerCase()}</b>: no volver a ponerlo en mis menús <span class="sub">(lo puedes recuperar en Perfil)</span></span></label>
+      ${mopts.map((o, j) => `
+        <div class="alt" data-mpick="${j}" data-slot="${i}">
+          <div style="min-width:0"><div style="font-weight:700">${o.t}</div>
+            <div class="meta"><span>${money(plateCost(o.sl))} / persona</span>${o.uses.length ? `<span class="reptag">Ya está el ${o.uses.slice(0, 2).join(' y el ')}</span>` : '<span class="newtag">No se repite en tu semana</span>'}${o.avisos.map((a) => `<span class="reptag">⚠ ${a}</span>`).join('')}</div></div>
+          <div class="delta ${o.d <= 0.005 ? 'down' : 'up'}">${Math.abs(o.d) < 0.005 ? '$0.00' : (o.d < 0 ? '−' : '+') + money(Math.abs(o.d))}</div>
+        </div>`).join('') || '<div class="empty">No hay otros platos con los filtros y la salud de tu casa.</div>'}
+      <p class="sub">¿Solo quieres cambiar una parte (por ejemplo el arroz)? Usa el botón ↻ junto a esa parte.</p>
+    </div>`);
+}
+function pickMeal(i, j) {
+  const sl = st.plan[i]; const o = mopts[j]; if (!o) return;
+  const chk = $('#vetoChk');
+  if (chk && chk.checked) {
+    const old = sl.x[MAINK[sl.m]];
+    if (!st.vetadas.includes(old)) st.vetadas.push(old);
+    // si ese plato estaba en otros días, también se cambia
+    st.plan.forEach((s2, k) => { if (k !== i && !s2.lock && Object.values(s2.x).includes(old)) Object.keys(s2.x).forEach((kk) => { if (s2.x[kk] === old) { delete s2.x[kk]; s2.x[kk] = pickPart(st.plan, k, kk, 2) || old; } }); });
+  }
+  sl.x = { ...o.x }; save(); closeModal(); render();
+  toast(chk && chk.checked ? 'Cambiado. Ese plato ya no saldrá en tus menús.' : 'Plato cambiado. La lista ya se actualizó.');
+}
 function openSwap(i, k) {
   const sl = st.plan[i]; const cur = P[sl.x[k]]; const base = listTotal();
   const alts = candidates(k, sl.m).filter((x) => x.id !== cur.id).map((x) => {
     const p = st.plan.map((o, j) => (j === i ? { ...o, x: { ...o.x, [k]: x.id } } : o));
     return { x, d: listTotal(p) - base };
-  }).sort((a, b) => a.d - b.d);
+  }).sort((a, b) => (['base', 'bebida'].includes(k) ? 0 : (weekUses(a.x.id, i).length > 0) - (weekUses(b.x.id, i).length > 0)) || a.d - b.d);
   openModal(`
     <div class="hd"><div><h2>Cambiar ${KINDS[k].toLowerCase()} · ${DIAS[sl.d]}, ${COMIDAS[sl.m].toLowerCase()}</h2>
       <div class="sub">Ahora: ${cur.n}. La diferencia es sobre el total de tu compra.</div></div>
       <button class="x" data-close>×</button></div>
     <div class="bd"><div id="swapList">${alts.map((a) => `
         <div class="alt" data-pick="${a.x.id}" data-slot="${i}" data-k="${k}">
-          <div><div style="font-weight:700">${a.x.n}</div><div class="meta"><span>${money(partCost(a.x.id, sl.m))} / persona</span>${a.x.t ? `<span>⏱ ${a.x.t} min</span>` : ''}${a.x.p ? `<span class="tag">${PROTEINAS[a.x.p]}</span>` : ''}</div></div>
+          <div><div style="font-weight:700">${a.x.n}</div><div class="meta"><span>${money(partCost(a.x.id, sl.m))} / persona</span>${a.x.t ? `<span>⏱ ${a.x.t} min</span>` : ''}${a.x.p ? `<span class="tag">${PROTEINAS[a.x.p]}</span>` : ''}${['base', 'bebida'].includes(k) ? '' : repTag(a.x.id, i)}</div></div>
           <div class="delta ${a.d <= 0.005 ? 'down' : 'up'}">${Math.abs(a.d) < 0.005 ? '$0.00' : (a.d < 0 ? '−' : '+') + money(Math.abs(a.d))}</div>
         </div>`).join('') || '<div class="empty">No hay otras opciones con tus filtros.</div>'}</div></div>`);
 }
@@ -1515,7 +1630,7 @@ document.addEventListener('change', (e) => {
   }
 });
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-meal],[data-open],[data-swap],[data-lock],[data-pick],[data-close],[data-tab]');
+  const t = e.target.closest('[data-meal],[data-open],[data-swap],[data-mswap],[data-mpick],[data-lock],[data-pick],[data-close],[data-tab]');
   if (!t) { if (e.target === $('#modalBg')) closeModal(); return; }
   if (t.dataset.tab) {
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === t));
@@ -1526,6 +1641,8 @@ document.addEventListener('click', (e) => {
   if (t.dataset.meal) openMeal(+t.dataset.meal);
   if (t.dataset.open) openRecipe(t.dataset.open);
   if (t.dataset.swap) openSwap(+t.dataset.swap, t.dataset.k);
+  if (t.dataset.mswap) openMealSwap(+t.dataset.mswap);
+  if (t.dataset.mpick) pickMeal(+t.dataset.slot, +t.dataset.mpick);
   if (t.dataset.lock) { const sl = st.plan[+t.dataset.lock]; sl.lock = !sl.lock; save(); render(); }
   if (t.dataset.pick) { st.plan[+t.dataset.slot].x[t.dataset.k] = t.dataset.pick; save(); closeModal(); render(); toast('Cambiado. La lista ya se actualizó.'); }
   if (t.dataset.close != null) closeModal();
@@ -1943,11 +2060,14 @@ function renderPerfil() {
       <p class="sub">Un solo menú y una sola compra para todos, sin que sobre ni se dañe nada. A cada persona le toca su porción según su test.</p>
       <button class="btn block" id="addMem">Agregar persona sin cuenta</button>
       <div class="sub" style="margin-top:8px">Para niños o quien no tenga celular: haces el test por ellos.</div></div>
+    ${(st.vetadas || []).length ? `<div class="card pad"><h2>Platos que no quieren</h2><div class="sub">No saldrán en sus menús.</div>
+      ${st.vetadas.filter((id) => P[id]).map((id) => `<div class="part" style="justify-content:space-between"><span>${P[id].n}</span><button class="btn sm" data-unveto="${id}">Volver a ponerlo</button></div>`).join('')}</div>` : ''}
     ${ms.map((m) => `<div class="card pad"><h2>${esc(m.nombre)}${m.uid && sess && m.uid === sess.uid ? ' (tú)' : ''}</h2>
       <div class="sub">${m.sexo === 'h' ? 'Hombre' : 'Mujer'} · ${m.edad} años · ${m.peso} kg · ${m.alt} cm · ${OBJ[m.obj]}</div>
       ${planHTML(m)}
       <div class="navbtns"><button class="btn sm" data-retest="${m.id}">Rehacer test</button>${m.uid && sess && m.uid === sess.uid ? '' : `<button class="btn sm" data-rmmem="${m.id}">Quitar</button>`}</div></div>`).join('')}`;
   $('#logout').onclick = logout;
+  box.querySelectorAll('[data-unveto]').forEach((b) => { b.onclick = () => { st.vetadas = st.vetadas.filter((x) => x !== b.dataset.unveto); save(); renderPerfil(); toast('Listo: puede volver a salir en tus menús.'); }; });
   $('#addMem').onclick = () => showTest({ id: newId(), cancel: () => { enterApp(); openTab('perfil'); } }, (mem) => { st.members[mem.id] = mem; syncTest(); save(); enterApp(); openTab('perfil'); generate(); toast(`Listo: ${mem.nombre} ya está en el menú.`); });
 }
 function openTab(t) { document.querySelector(`[data-tab="${t}"]`).click(); }
