@@ -159,6 +159,15 @@
   }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
   .toast.show { opacity: 1; }
+  .part { display: flex; align-items: center; gap: 6px; padding: 2px 0; min-width: 0; }
+  .part .pi { width: 20px; flex: none; text-align: center; }
+  .part .t { font-weight: 600; font-size: 15px; }
+  .part:first-of-type .t { font-weight: 800; font-size: 16px; }
+  .sw { border: 1px solid var(--line); background: #fff; border-radius: 8px; width: 28px; height: 26px; flex: none; cursor: pointer; color: var(--accent); font-weight: 800; margin-left: auto; }
+  .sw:hover { border-color: var(--accent); }
+  .meal .info > div:not(.ph) { flex: 1; }
+  .meal .info > .ph { flex: none; }
+  .meal .info { flex: 1; }
   .hidden { display: none !important; }
   @media print {
     header, .no-print, #view-menu, #view-recetas, #view-precios { display: none !important; }
@@ -203,6 +212,11 @@
         </div>
         <label class="f">Comidas del día</label>
         <div class="chips" id="comidas"></div>
+        <div class="chips" id="mcarb" style="margin-top:6px"></div>
+        <h3>Desayuno: pan o tostada</h3>
+        <div class="chips" id="bases"></div>
+        <h3>Desayuno: bebida</h3>
+        <div class="chips" id="bebidas"></div>
         <h3>Sin estas proteínas</h3>
         <div class="chips" id="evitar"></div>
         <h3>Alérgenos a evitar</h3>
@@ -248,7 +262,7 @@
     <div class="toolbar">
       <input type="text" id="pq" placeholder="Buscar ingrediente…">
       <button class="btn" id="resetPrices">Restablecer precios de este súper</button>
-      <span class="sub">Los precios base son estimados. Cambia los que conozcas: se guardan para el súper elegido.</span>
+      <span class="sub">Precios de referencia de Megamaxi (dic 2026). Cambia los que conozcas: se guardan para el súper elegido.</span>
     </div>
     <div class="card pad" style="overflow-x:auto"><table id="ptable"></table></div>
   </section>
@@ -266,763 +280,490 @@ const FOTOS = {
 </script>
 <script>
 // =====================================================================
-// Menú Semanal — datos base (Ecuador, USD)
-// Precios ESTIMADOS de referencia (dic 2026). Corrígelos en la pestaña
-// "Precios": tus cambios se guardan por supermercado en este navegador.
+// Menú Semanal — Ecuador (USD)
+// Precios de referencia tomados de supermaxi.com (Megamaxi, dic 2026).
+// Corrígelos en "Precios": se guardan por supermercado en este teléfono.
+// Cada plato se arma por partes:
+//   Desayuno = huevos + pan/tostada + bebida
+//   Almuerzo = proteína + carbohidrato + ensalada
+//   Merienda = proteína + ensalada (+ carbohidrato ligero opcional)
 // =====================================================================
-
-const SECCIONES = [
-  'Carnes y aves',
-  'Pescados y mariscos',
-  'Lácteos y huevos',
-  'Frutas y verduras',
-  'Granos y abarrotes',
-  'Panadería',
-  'Despensa',
-];
-
-// Supermercados: factor sobre el precio base (ajústalo con tus precios reales).
-const SUPERMERCADOS = {
-  tia:        { n: 'Tía',             f: 0.98 },
-  aki:        { n: 'Akí',             f: 0.95 },
-  santamaria: { n: 'Santa María',     f: 1.00 },
-  comisariato:{ n: 'Mi Comisariato',  f: 1.05 },
-  supermaxi:  { n: 'Supermaxi',       f: 1.12 },
-};
-
-const ALERGENOS = {
-  gluten: 'Gluten', lacteos: 'Lácteos', huevo: 'Huevo',
-  pescado: 'Pescado', mariscos: 'Mariscos', mani: 'Maní', soya: 'Soya',
-};
-
-const PROTEINAS = {
-  pollo: 'Pollo', res: 'Res', cerdo: 'Cerdo', pescado: 'Pescado',
-  mariscos: 'Mariscos', huevo: 'Huevo', vegetal: 'Vegetariano',
-};
-
-// Ingredientes
-// n: nombre · s: sección · u: unidad base (g, ml, u) · pk: tamaño del paquete en u
-// pl: cómo se vende · pr: precio del paquete (USD) · m: carne/pescado (no vegetariano)
-// a: alérgenos · desp: de despensa (se asume que ya lo tienes)
-// ru: unidad para mostrar en la receta · rf: gramos/ml por cuchara (ru = cda/cdta)
-const S = { C: 'Carnes y aves', P: 'Pescados y mariscos', L: 'Lácteos y huevos', F: 'Frutas y verduras', G: 'Granos y abarrotes', B: 'Panadería', D: 'Despensa' };
-
-const INGREDIENTES = {
-  // Carnes y aves
-  pollo:     { n: 'Pollo en presas',            s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 1.95, m: 1 },
-  pechuga:   { n: 'Pechuga de pollo',           s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 2.85, m: 1 },
-  molida:    { n: 'Carne molida de res',        s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.20, m: 1 },
-  res:       { n: 'Carne de res para guiso',    s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.40, m: 1 },
-  bistec:    { n: 'Bistec de res',              s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.90, m: 1 },
-  chuleta:   { n: 'Chuleta de cerdo',           s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.00, m: 1 },
-  cerdo:     { n: 'Carne de cerdo (pulpa)',     s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.20, m: 1 },
-  costilla:  { n: 'Costilla de cerdo',          s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 2.80, m: 1 },
-  chorizo:   { n: 'Chorizo',                    s: S.C, u: 'g', pk: 400, pl: 'funda 400 g', pr: 2.70, m: 1 },
-  salchicha: { n: 'Salchicha',                  s: S.C, u: 'g', pk: 450, pl: 'funda 450 g', pr: 2.20, m: 1 },
-  jamon:     { n: 'Jamón',                      s: S.C, u: 'g', pk: 200, pl: 'funda 200 g', pr: 1.75, m: 1 },
-  // Pescados y mariscos
-  tilapia:   { n: 'Filete de tilapia',          s: S.P, u: 'g', pk: 454, pl: 'lb', pr: 3.30, m: 1, a: ['pescado'] },
-  atun:      { n: 'Atún en lata',               s: S.P, u: 'g', pk: 160, pl: 'lata 160 g', pr: 1.35, m: 1, a: ['pescado'] },
-  camaron:   { n: 'Camarón pelado',             s: S.P, u: 'g', pk: 454, pl: 'lb', pr: 4.80, m: 1, a: ['mariscos'] },
-  // Lácteos y huevos
-  huevo:     { n: 'Huevos',                     s: S.L, u: 'u', pk: 15, pl: 'cubeta 15 u', pr: 2.40, a: ['huevo'], ru: 'u' },
-  queso:     { n: 'Queso fresco',               s: S.L, u: 'g', pk: 500, pl: '500 g', pr: 3.10, a: ['lacteos'] },
-  mozzarella:{ n: 'Queso mozzarella',           s: S.L, u: 'g', pk: 250, pl: '250 g', pr: 2.50, a: ['lacteos'] },
-  leche:     { n: 'Leche',                      s: S.L, u: 'ml', pk: 1000, pl: 'litro', pr: 1.00, a: ['lacteos'] },
-  crema:     { n: 'Crema de leche',             s: S.L, u: 'ml', pk: 200, pl: 'caja 200 ml', pr: 1.35, a: ['lacteos'] },
-  yogur:     { n: 'Yogur natural',              s: S.L, u: 'ml', pk: 1000, pl: 'litro', pr: 2.60, a: ['lacteos'] },
-  mantequilla:{ n: 'Mantequilla',               s: S.L, u: 'g', pk: 250, pl: '250 g', pr: 2.30, a: ['lacteos'], ru: 'cda', rf: 14 },
-  // Frutas y verduras
-  papa:      { n: 'Papa chola',                 s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.45 },
-  verde:     { n: 'Plátano verde',              s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.25, ru: 'u' },
-  maduro:    { n: 'Plátano maduro',             s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.30, ru: 'u' },
-  zanahoria: { n: 'Zanahoria',                  s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.60 },
-  cebolla:   { n: 'Cebolla paiteña',            s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.80 },
-  cblanca:   { n: 'Cebolla blanca (larga)',     s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 0.50, ru: 'atado' },
-  tomate:    { n: 'Tomate riñón',               s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.90 },
-  pimiento:  { n: 'Pimiento',                   s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.35, ru: 'u' },
-  cilantro:  { n: 'Cilantro',                   s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 0.35, ru: 'atado' },
-  perejil:   { n: 'Perejil',                    s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 0.35, ru: 'atado' },
-  limon:     { n: 'Limón',                      s: S.F, u: 'u', pk: 10, pl: 'funda 10 u', pr: 0.90, ru: 'u' },
-  lechuga:   { n: 'Lechuga',                    s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.70, ru: 'u' },
-  brocoli:   { n: 'Brócoli',                    s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.90, ru: 'u' },
-  zapallo:   { n: 'Zapallo',                    s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.70 },
-  vainita:   { n: 'Vainita',                    s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 1.10 },
-  col:       { n: 'Col',                        s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.80, ru: 'u' },
-  espinaca:  { n: 'Espinaca',                   s: S.F, u: 'u', pk: 1, pl: 'funda', pr: 1.20, ru: 'funda' },
-  champi:    { n: 'Champiñones',                s: S.F, u: 'g', pk: 200, pl: 'bandeja 200 g', pr: 1.80 },
-  aguacate:  { n: 'Aguacate',                   s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.70, ru: 'u' },
-  arveja:    { n: 'Arveja tierna',              s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 1.40 },
-  choclo:    { n: 'Choclo',                     s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.40, ru: 'u' },
-  guineo:    { n: 'Guineo',                     s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.12, ru: 'u' },
-  papaya:    { n: 'Papaya',                     s: S.F, u: 'g', pk: 1000, pl: 'u (aprox. 1 kg)', pr: 1.20 },
-  naranja:   { n: 'Naranja',                    s: S.F, u: 'u', pk: 10, pl: 'funda 10 u', pr: 1.50, ru: 'u' },
-  yuca:      { n: 'Yuca',                       s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.60 },
-  // Granos y abarrotes
-  arroz:     { n: 'Arroz',                      s: S.G, u: 'g', pk: 907, pl: 'funda 2 lb', pr: 1.25 },
-  fideo:     { n: 'Fideo largo (espagueti)',    s: S.G, u: 'g', pk: 400, pl: 'funda 400 g', pr: 0.95, a: ['gluten'] },
-  fideoc:    { n: 'Fideo corto (codito)',       s: S.G, u: 'g', pk: 400, pl: 'funda 400 g', pr: 0.90, a: ['gluten'] },
-  lenteja:   { n: 'Lenteja',                    s: S.G, u: 'g', pk: 454, pl: 'lb', pr: 1.15 },
-  frejol:    { n: 'Fréjol rojo seco',           s: S.G, u: 'g', pk: 454, pl: 'lb', pr: 1.55 },
-  mote:      { n: 'Mote pelado',                s: S.G, u: 'g', pk: 454, pl: 'lb', pr: 1.10 },
-  quinua:    { n: 'Quinua',                     s: S.G, u: 'g', pk: 454, pl: 'lb', pr: 2.10 },
-  pastatomate:{ n: 'Pasta de tomate',           s: S.G, u: 'g', pk: 200, pl: 'sachet 200 g', pr: 0.85, ru: 'cda', rf: 15 },
-  avena:     { n: 'Avena en hojuelas',          s: S.G, u: 'g', pk: 400, pl: 'funda 400 g', pr: 1.30, a: ['gluten'] },
-  granola:   { n: 'Granola',                    s: S.G, u: 'g', pk: 400, pl: 'funda 400 g', pr: 3.20, a: ['gluten'] },
-  cafe:      { n: 'Café soluble',               s: S.G, u: 'g', pk: 50, pl: 'frasco 50 g', pr: 2.60, ru: 'cdta', rf: 2 },
-  mermelada: { n: 'Mermelada',                  s: S.G, u: 'g', pk: 300, pl: 'frasco 300 g', pr: 1.90, ru: 'cda', rf: 20 },
-  coco:      { n: 'Leche de coco',              s: S.G, u: 'ml', pk: 400, pl: 'lata 400 ml', pr: 2.10 },
-  mani:      { n: 'Maní tostado o pasta de maní', s: S.G, u: 'g', pk: 200, pl: '200 g', pr: 1.50, a: ['mani'] },
-  // Panadería
-  pan:       { n: 'Pan',                        s: S.B, u: 'u', pk: 10, pl: 'funda 10 u', pr: 1.50, a: ['gluten'], ru: 'u' },
-  tortilla:  { n: 'Tortillas de trigo',         s: S.B, u: 'u', pk: 10, pl: 'paquete 10 u', pr: 2.20, a: ['gluten'], ru: 'u' },
-  // Despensa (se asume que ya lo tienes; desmárcalo en la lista si no)
-  aceite:    { n: 'Aceite',                     s: S.D, u: 'ml', pk: 1000, pl: 'litro', pr: 2.80, desp: 1, ru: 'cda', rf: 15 },
-  sal:       { n: 'Sal',                        s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 0.50, desp: 1, ru: 'gusto' },
-  ajo:       { n: 'Ajo',                        s: S.D, u: 'u', pk: 10, pl: 'cabeza', pr: 0.30, desp: 1, ru: 'diente' },
-  comino:    { n: 'Comino',                     s: S.D, u: 'g', pk: 50, pl: '50 g', pr: 0.60, desp: 1, ru: 'cdta', rf: 2 },
-  oregano:   { n: 'Orégano',                    s: S.D, u: 'g', pk: 20, pl: '20 g', pr: 0.50, desp: 1, ru: 'cdta', rf: 1 },
-  achiote:   { n: 'Achiote',                    s: S.D, u: 'g', pk: 100, pl: '100 g', pr: 0.80, desp: 1, ru: 'cdta', rf: 3 },
-  cubo:      { n: 'Cubo de caldo de gallina',   s: S.D, u: 'u', pk: 8, pl: 'caja 8 u', pr: 0.90, desp: 1, m: 1, ru: 'u' },
-  harina:    { n: 'Harina de trigo',            s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 1.25, desp: 1, a: ['gluten'], ru: 'cda', rf: 10 },
-  soya:      { n: 'Salsa de soya',              s: S.D, u: 'ml', pk: 150, pl: 'frasco 150 ml', pr: 1.20, desp: 1, a: ['soya', 'gluten'], ru: 'cda', rf: 15 },
-  mayonesa:  { n: 'Mayonesa',                   s: S.D, u: 'g', pk: 200, pl: 'sachet 200 g', pr: 1.30, desp: 1, a: ['huevo'], ru: 'cda', rf: 15 },
-  azucar:    { n: 'Azúcar',                     s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 1.10, desp: 1, ru: 'cdta', rf: 5 },
-  canela:    { n: 'Canela',                     s: S.D, u: 'g', pk: 20, pl: '20 g', pr: 0.60, desp: 1, ru: 'cdta', rf: 1 },
-};
-
-// Recetas: cantidades POR PERSONA en la unidad base del ingrediente.
-// p: proteína principal · t: minutos · i: ingredientes · s: pasos
-const RECETAS = [
-  // ---------- POLLO ----------
-  { id: 'seco-pollo', n: 'Seco de pollo con arroz y maduro', p: 'pollo', t: 50,
-    i: { pollo: 220, cebolla: 50, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 3, cubo: 0.25, arroz: 90, maduro: 0.5, aceite: 10, sal: 3 },
-    s: ['Licúa el tomate, la cebolla, el pimiento, el ajo y la mitad del cilantro con un poco de agua.',
-        'Dora las presas con el achiote y el aceite; agrega el licuado, el comino y el cubo.',
-        'Cocina tapado a fuego bajo 35 min, hasta que el pollo esté suave y la salsa espesa.',
-        'Sirve con arroz, maduro frito y el resto del cilantro picado.'] },
-  { id: 'arroz-pollo', n: 'Arroz con pollo', p: 'pollo', t: 40,
-    i: { pechuga: 130, arroz: 100, zanahoria: 40, arveja: 40, pimiento: 0.25, cebolla: 40, ajo: 1, achiote: 3, cubo: 0.25, aceite: 10, sal: 3 },
-    s: ['Cocina la pechuga en agua con sal y el cubo; desmenúzala y guarda el caldo.',
-        'Haz un refrito con cebolla, pimiento, ajo y achiote; suma zanahoria y arveja.',
-        'Agrega el arroz, el pollo y el caldo (2 tazas por taza de arroz).',
-        'Cocina tapado a fuego bajo 20 min.'] },
-  { id: 'pollo-horno', n: 'Pollo al horno con papas', p: 'pollo', t: 60,
-    i: { pollo: 250, papa: 200, ajo: 1.5, limon: 0.5, oregano: 1, aceite: 10, sal: 3, lechuga: 0.15, tomate: 50 },
-    s: ['Adoba las presas con ajo machacado, limón, orégano, sal y aceite (mínimo 15 min).',
-        'Pon el pollo y las papas en cuartos en una bandeja.',
-        'Hornea a 200 °C unos 45 min, volteando a la mitad.',
-        'Sirve con ensalada de lechuga y tomate.'] },
-  { id: 'pollo-apanado', n: 'Pollo apanado con ensalada', p: 'pollo', t: 35,
-    i: { pechuga: 150, huevo: 0.5, harina: 30, arroz: 80, lechuga: 0.2, tomate: 60, limon: 0.5, aceite: 25, sal: 3 },
-    s: ['Corta la pechuga en filetes finos y sazona con sal.',
-        'Pasa cada filete por harina, huevo batido y otra vez harina.',
-        'Fríe en aceite caliente 4 min por lado.',
-        'Sirve con arroz y ensalada de lechuga y tomate con limón.'] },
-  { id: 'caldo-pollo', n: 'Caldo de pollo con fideo', p: 'pollo', t: 50,
-    i: { pollo: 200, papa: 120, zanahoria: 40, cblanca: 0.25, cilantro: 0.15, ajo: 1, fideoc: 30, sal: 3 },
-    s: ['Hierve el pollo con la cebolla blanca y el ajo en 1,5 litros de agua por 25 min.',
-        'Agrega la papa y la zanahoria en cubos; cocina 10 min.',
-        'Suma el fideo y cocina 8 min más.',
-        'Termina con cilantro picado.'] },
-  { id: 'pollo-guisado', n: 'Pollo guisado con verduras', p: 'pollo', t: 45,
-    i: { pollo: 220, papa: 120, zanahoria: 50, vainita: 50, tomate: 60, cebolla: 40, ajo: 1, comino: 1, cubo: 0.25, arroz: 80, aceite: 10, sal: 3 },
-    s: ['Dora las presas en aceite y retíralas.',
-        'En la misma olla haz un refrito de cebolla, tomate, ajo y comino.',
-        'Vuelve a poner el pollo con el cubo y media taza de agua; cocina 20 min.',
-        'Agrega papa, zanahoria y vainita; cocina 15 min más. Sirve con arroz.'] },
-  { id: 'chaulafan-pollo', n: 'Chaulafán de pollo', p: 'pollo', t: 35,
-    i: { arroz: 100, pechuga: 100, huevo: 0.5, jamon: 25, cblanca: 0.25, pimiento: 0.25, zanahoria: 30, soya: 10, aceite: 15, sal: 2 },
-    s: ['Cocina el arroz (mejor si es del día anterior) y el pollo en cubos.',
-        'Haz una tortilla de huevo y córtala en tiras.',
-        'Saltea a fuego alto zanahoria, pimiento, jamón y pollo.',
-        'Agrega el arroz, la salsa de soya, el huevo y la cebolla blanca; mezcla 3 min.'] },
-  { id: 'pollo-champi', n: 'Pollo en salsa de champiñones', p: 'pollo', t: 30,
-    i: { pechuga: 150, champi: 50, crema: 50, cebolla: 30, ajo: 1, arroz: 80, mantequilla: 10, sal: 3 },
-    s: ['Dora la pechuga en cubos con la mantequilla y retírala.',
-        'Saltea la cebolla, el ajo y los champiñones en láminas.',
-        'Vuelve a poner el pollo, suma la crema y cocina 5 min a fuego bajo.',
-        'Sirve con arroz.'] },
-  { id: 'fajitas-pollo', n: 'Fajitas de pollo', p: 'pollo', t: 25,
-    i: { pechuga: 130, tortilla: 2, pimiento: 0.5, cebolla: 50, aguacate: 0.25, limon: 0.5, comino: 1, aceite: 10, sal: 2 },
-    s: ['Corta el pollo, el pimiento y la cebolla en tiras.',
-        'Saltea el pollo con comino y sal; agrega las verduras y cocina 5 min.',
-        'Calienta las tortillas en un sartén.',
-        'Arma las fajitas con aguacate y limón.'] },
-  { id: 'pollo-plancha-lenteja', n: 'Pollo a la plancha con menestra de lenteja', p: 'pollo', t: 45,
-    i: { pechuga: 150, lenteja: 50, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, arroz: 80, limon: 0.5, aceite: 10, sal: 3 },
-    s: ['Cocina la lenteja en agua 20 min.',
-        'Haz un refrito de cebolla, tomate, pimiento, ajo y comino; mézclalo con la lenteja y cocina 10 min.',
-        'Sazona la pechuga con sal y limón y ásala a la plancha 5 min por lado.',
-        'Sirve con arroz, menestra y cilantro.'] },
-  { id: 'pollo-mani', n: 'Pollo en salsa de maní', p: 'pollo', t: 45,
-    i: { pollo: 220, mani: 25, leche: 60, cebolla: 40, ajo: 1, achiote: 3, comino: 1, papa: 150, sal: 3 },
-    s: ['Dora las presas con achiote; agrega cebolla, ajo y comino.',
-        'Licúa el maní con la leche y añádelo a la olla con media taza de agua.',
-        'Cocina tapado 25 min, removiendo para que no se pegue.',
-        'Sirve con papas cocinadas.'] },
-  { id: 'cesar-pollo', n: 'Ensalada César con pollo', p: 'pollo', t: 25,
-    i: { pechuga: 120, lechuga: 0.3, pan: 1, mozzarella: 20, mayonesa: 20, limon: 0.5, ajo: 0.5, aceite: 10, sal: 2 },
-    s: ['Asa la pechuga a la plancha y córtala en tiras.',
-        'Tuesta el pan en cubos en el sartén con un poco de aceite.',
-        'Mezcla la mayonesa con limón y ajo rallado para el aderezo.',
-        'Junta lechuga, pollo, pan y queso rallado; baña con el aderezo.'] },
-
-  // ---------- RES ----------
-  { id: 'seco-carne', n: 'Seco de carne', p: 'res', t: 70,
-    i: { res: 180, cebolla: 50, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 3, cubo: 0.25, arroz: 90, maduro: 0.5, aceite: 10, sal: 3 },
-    s: ['Licúa tomate, cebolla, pimiento, ajo y cilantro con un poco de agua.',
-        'Dora la carne en cubos con achiote; agrega el licuado, el comino y el cubo.',
-        'Cocina tapado a fuego bajo 50 min (o 25 min en olla de presión).',
-        'Sirve con arroz y maduro frito.'] },
-  { id: 'estofado-carne', n: 'Estofado de carne', p: 'res', t: 70,
-    i: { res: 170, papa: 150, zanahoria: 50, arveja: 30, tomate: 60, cebolla: 40, ajo: 1, comino: 1, cubo: 0.25, arroz: 80, aceite: 10, sal: 3 },
-    s: ['Dora la carne en cubos y retírala.',
-        'Haz un refrito de cebolla, tomate, ajo y comino; vuelve a poner la carne con agua y el cubo.',
-        'Cocina 40 min tapado.',
-        'Agrega papa, zanahoria y arveja; cocina 15 min. Sirve con arroz.'] },
-  { id: 'bistec-encebollado', n: 'Bistec de res encebollado', p: 'res', t: 30,
-    i: { bistec: 160, cebolla: 80, tomate: 80, ajo: 1, comino: 1, arroz: 90, maduro: 0.5, aceite: 15, sal: 3 },
-    s: ['Adoba el bistec con ajo, comino y sal.',
-        'Ásalo en sartén caliente 3 min por lado y retíralo.',
-        'En el mismo sartén cocina la cebolla y el tomate en rodajas 5 min con un chorrito de agua.',
-        'Vuelve a poner el bistec 2 min y sirve con arroz y maduro.'] },
-  { id: 'bolonesa', n: 'Tallarín a la boloñesa', p: 'res', t: 35,
-    i: { fideo: 100, molida: 110, tomate: 120, pastatomate: 25, cebolla: 40, zanahoria: 30, ajo: 1, oregano: 1, aceite: 10, sal: 3 },
-    s: ['Sofríe cebolla, zanahoria rallada y ajo.',
-        'Agrega la carne molida y dórala bien.',
-        'Suma el tomate licuado, la pasta de tomate y el orégano; cocina 15 min.',
-        'Cocina el fideo en agua con sal y sírvelo con la salsa.'] },
-  { id: 'albondigas', n: 'Albóndigas en salsa de tomate', p: 'res', t: 45,
-    i: { molida: 140, huevo: 0.25, pan: 0.5, tomate: 120, cebolla: 40, ajo: 1, comino: 1, arroz: 80, aceite: 10, sal: 3 },
-    s: ['Mezcla la carne con el huevo, el pan remojado y escurrido, ajo, comino y sal.',
-        'Forma bolitas y dóralas en aceite.',
-        'Licúa tomate y cebolla, viértelo sobre las albóndigas y cocina 20 min.',
-        'Sirve con arroz.'] },
-  { id: 'picadillo', n: 'Picadillo de carne con papas', p: 'res', t: 35,
-    i: { molida: 120, papa: 150, zanahoria: 40, arveja: 40, cebolla: 40, tomate: 60, ajo: 1, comino: 1, arroz: 80, aceite: 10, sal: 3 },
-    s: ['Haz un refrito de cebolla, tomate, ajo y comino.',
-        'Agrega la carne molida y cocina hasta que cambie de color.',
-        'Suma papa y zanahoria en cubos pequeños, arveja y media taza de agua.',
-        'Cocina tapado 15 min. Sirve con arroz.'] },
-  { id: 'lomo-saltado', n: 'Lomo saltado', p: 'res', t: 35,
-    i: { bistec: 140, papa: 150, tomate: 80, cebolla: 60, soya: 10, ajo: 1, arroz: 80, aceite: 20, sal: 3 },
-    s: ['Corta la papa en bastones y fríela.',
-        'Saltea la carne en tiras a fuego muy alto con ajo y sal.',
-        'Agrega cebolla y tomate en gajos y la salsa de soya; saltea 2 min.',
-        'Mezcla con las papas y sirve con arroz.'] },
-  { id: 'hamburguesas', n: 'Hamburguesas caseras con papas', p: 'res', t: 35,
-    i: { molida: 150, pan: 1, lechuga: 0.15, tomate: 50, cebolla: 20, huevo: 0.25, papa: 150, mayonesa: 15, aceite: 25, sal: 3 },
-    s: ['Mezcla la carne con el huevo y sal; forma las hamburguesas.',
-        'Ásalas en sartén 4 min por lado.',
-        'Fríe la papa en bastones.',
-        'Arma el pan con lechuga, tomate, cebolla y mayonesa.'] },
-  { id: 'caldo-res', n: 'Sopa de carne con verduras', p: 'res', t: 80,
-    i: { res: 120, papa: 120, choclo: 0.5, zanahoria: 40, col: 0.1, cblanca: 0.25, cilantro: 0.15, ajo: 1, sal: 3 },
-    s: ['Hierve la carne con la cebolla blanca y el ajo en 2 litros de agua por 50 min.',
-        'Agrega el choclo en trozos, la papa y la zanahoria; cocina 15 min.',
-        'Suma la col picada y cocina 5 min.',
-        'Termina con cilantro.'] },
-  { id: 'tacos-carne', n: 'Tacos de carne molida', p: 'res', t: 25,
-    i: { molida: 120, tortilla: 2, tomate: 60, cebolla: 40, lechuga: 0.1, aguacate: 0.25, limon: 0.5, comino: 1, aceite: 5, sal: 2 },
-    s: ['Dora la carne con la mitad de la cebolla, comino y sal.',
-        'Pica tomate, el resto de la cebolla y la lechuga; mezcla con limón.',
-        'Calienta las tortillas.',
-        'Arma los tacos con carne, ensalada y aguacate.'] },
-
-  // ---------- CERDO ----------
-  { id: 'chuleta-lenteja', n: 'Chuleta de cerdo con menestra de lenteja', p: 'cerdo', t: 50,
-    i: { chuleta: 180, lenteja: 50, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, arroz: 80, aceite: 10, sal: 3 },
-    s: ['Cocina la lenteja 20 min.',
-        'Haz un refrito de cebolla, tomate, pimiento, ajo y comino; júntalo con la lenteja 10 min.',
-        'Adoba la chuleta con ajo y sal y ásala 5 min por lado.',
-        'Sirve con arroz, menestra y cilantro.'] },
-  { id: 'fritada', n: 'Fritada con mote y maduro', p: 'cerdo', t: 90,
-    i: { cerdo: 200, mote: 100, maduro: 0.5, cblanca: 0.25, ajo: 1, comino: 1, tomate: 50, cebolla: 30, limon: 0.5, sal: 3 },
-    s: ['Cocina el cerdo en trozos con agua, ajo, comino, cebolla blanca y sal hasta que el agua se consuma (unos 60 min).',
-        'Deja que se dore en su propia grasa, moviendo de vez en cuando.',
-        'Calienta el mote y fríe el maduro.',
-        'Sirve con curtido de tomate, cebolla y limón.'] },
-  { id: 'costillas-horno', n: 'Costillas de cerdo al horno con papas', p: 'cerdo', t: 75,
-    i: { costilla: 280, papa: 200, ajo: 1.5, soya: 10, pastatomate: 20, comino: 1, oregano: 1, aceite: 5, sal: 3 },
-    s: ['Adoba las costillas con ajo, soya, pasta de tomate, comino, orégano y sal.',
-        'Tapa con papel aluminio y hornea a 180 °C por 40 min.',
-        'Destapa, agrega las papas en cuartos y hornea 25 min más.',
-        'Sirve caliente.'] },
-  { id: 'seco-chancho', n: 'Seco de chancho', p: 'cerdo', t: 70,
-    i: { cerdo: 180, cebolla: 50, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 3, cubo: 0.25, arroz: 90, maduro: 0.5, aceite: 10, sal: 3 },
-    s: ['Licúa tomate, cebolla, pimiento, ajo y cilantro.',
-        'Dora el cerdo en trozos con achiote; agrega el licuado, comino y cubo.',
-        'Cocina tapado 50 min a fuego bajo.',
-        'Sirve con arroz y maduro.'] },
-  { id: 'llapingachos', n: 'Llapingachos con chorizo y huevo', p: 'cerdo', t: 60,
-    i: { papa: 220, queso: 40, achiote: 3, cblanca: 0.25, chorizo: 80, huevo: 1, lechuga: 0.15, tomate: 50, aguacate: 0.25, mani: 15, leche: 30, aceite: 15, sal: 3 },
-    s: ['Cocina y aplasta la papa con achiote, cebolla blanca y sal.',
-        'Forma tortillas rellenas de queso y dóralas en sartén.',
-        'Fríe el chorizo y el huevo. Licúa el maní con la leche para la salsa.',
-        'Sirve con ensalada, aguacate y salsa de maní.'] },
-  { id: 'arroz-salchicha', n: 'Arroz con salchicha', p: 'cerdo', t: 25,
-    i: { arroz: 100, salchicha: 100, cebolla: 30, pimiento: 0.25, zanahoria: 30, arveja: 30, achiote: 3, aceite: 10, sal: 3 },
-    s: ['Corta la salchicha en rodajas y dórala.',
-        'Agrega cebolla, pimiento, zanahoria, arveja y achiote.',
-        'Suma el arroz y el agua (2 por 1).',
-        'Cocina tapado 20 min a fuego bajo.'] },
-  { id: 'salchipapas', n: 'Salchipapas caseras', p: 'cerdo', t: 25,
-    i: { salchicha: 110, papa: 220, lechuga: 0.1, tomate: 40, mayonesa: 15, aceite: 30, sal: 3 },
-    s: ['Corta la papa en bastones y fríela hasta que dore.',
-        'Fríe la salchicha en rodajas.',
-        'Mezcla y sazona con sal.',
-        'Sirve con ensalada y mayonesa.'] },
-  { id: 'tallarin-chorizo', n: 'Tallarín con chorizo y verduras', p: 'cerdo', t: 25,
-    i: { fideo: 100, chorizo: 70, tomate: 100, cebolla: 40, pimiento: 0.25, ajo: 1, oregano: 1, aceite: 5, sal: 3 },
-    s: ['Cocina el fideo en agua con sal.',
-        'Dora el chorizo en rodajas; agrega cebolla, pimiento y ajo.',
-        'Suma el tomate picado y el orégano; cocina 8 min.',
-        'Mezcla con el fideo.'] },
-
-  // ---------- PESCADO ----------
-  { id: 'encocado', n: 'Encocado de pescado', p: 'pescado', t: 40,
-    i: { tilapia: 170, coco: 80, cebolla: 40, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, achiote: 3, arroz: 90, maduro: 0.5, aceite: 10, sal: 3 },
-    s: ['Sazona el pescado con sal y ajo.',
-        'Haz un refrito de cebolla, tomate, pimiento y achiote.',
-        'Agrega la leche de coco; cuando hierva, pon el pescado y cocina 10 min sin mover mucho.',
-        'Termina con cilantro y sirve con arroz y maduro.'] },
-  { id: 'tilapia-patacones', n: 'Tilapia frita con patacones', p: 'pescado', t: 35,
-    i: { tilapia: 180, verde: 1, limon: 0.5, ajo: 1, lechuga: 0.15, tomate: 50, cebolla: 20, arroz: 80, aceite: 30, sal: 3 },
-    s: ['Adoba el pescado con ajo, limón y sal.',
-        'Fríe el verde en trozos, aplástalo y vuelve a freír para los patacones.',
-        'Fríe el pescado 4 min por lado.',
-        'Sirve con arroz, patacones y ensalada.'] },
-  { id: 'pescado-frejol', n: 'Pescado a la plancha con menestra de fréjol', p: 'pescado', t: 60,
-    i: { tilapia: 160, frejol: 50, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, arroz: 80, limon: 0.5, aceite: 10, sal: 3 },
-    s: ['Remoja el fréjol desde la noche anterior y cocínalo 40 min (o 20 en olla de presión).',
-        'Haz un refrito con cebolla, tomate, pimiento, ajo y comino; júntalo con el fréjol.',
-        'Asa el pescado con limón y sal 4 min por lado.',
-        'Sirve con arroz y menestra.'] },
-  { id: 'arroz-atun', n: 'Arroz con atún', p: 'pescado', t: 20,
-    i: { arroz: 100, atun: 80, cebolla: 30, pimiento: 0.25, zanahoria: 30, arveja: 30, achiote: 3, aceite: 10, sal: 3 },
-    s: ['Haz un refrito de cebolla, pimiento y achiote.',
-        'Agrega zanahoria y arveja; luego el arroz y el agua.',
-        'Cocina tapado 18 min.',
-        'Mezcla el atún escurrido al final.'] },
-  { id: 'ensalada-atun', n: 'Ensalada de atún con papa y huevo', p: 'pescado', t: 25,
-    i: { atun: 80, papa: 150, huevo: 1, lechuga: 0.2, tomate: 60, cebolla: 20, limon: 0.5, mayonesa: 15, sal: 2 },
-    s: ['Cocina la papa en cubos y el huevo duro.',
-        'Pica lechuga, tomate y cebolla.',
-        'Mezcla todo con el atún, limón, mayonesa y sal.',
-        'Sirve fría.'] },
-  { id: 'tallarin-atun', n: 'Tallarín con atún en salsa de tomate', p: 'pescado', t: 25,
-    i: { fideo: 100, atun: 80, tomate: 100, pastatomate: 20, cebolla: 30, ajo: 1, oregano: 1, aceite: 5, sal: 3 },
-    s: ['Cocina el fideo en agua con sal.',
-        'Sofríe cebolla y ajo; agrega el tomate licuado, la pasta y el orégano.',
-        'Cocina 10 min y suma el atún.',
-        'Mezcla con el fideo.'] },
-
-  // ---------- MARISCOS ----------
-  { id: 'arroz-camaron', n: 'Arroz con camarón', p: 'mariscos', t: 35,
-    i: { camaron: 110, arroz: 100, pimiento: 0.25, cebolla: 40, ajo: 1, achiote: 3, cilantro: 0.1, cubo: 0.25, aceite: 10, sal: 3, maduro: 0.5 },
-    s: ['Saltea el camarón 2 min con ajo y retíralo.',
-        'Haz un refrito de cebolla, pimiento y achiote; agrega el arroz, el cubo y el agua.',
-        'Cocina tapado 18 min; mezcla el camarón los últimos 3 min.',
-        'Termina con cilantro y sirve con maduro.'] },
-  { id: 'ceviche-camaron', n: 'Ceviche de camarón con patacones', p: 'mariscos', t: 30,
-    i: { camaron: 130, limon: 3, cebolla: 60, tomate: 80, cilantro: 0.2, pastatomate: 10, verde: 0.5, aceite: 15, sal: 2 },
-    s: ['Cocina el camarón 2 min en agua hirviendo y enfríalo en agua con hielo.',
-        'Cura la cebolla en lluvia con limón y sal.',
-        'Licúa la mitad del tomate con la pasta de tomate y un poco del agua de cocción; mézclalo con camarón, cebolla, tomate picado y cilantro.',
-        'Sirve con patacones de verde.'] },
-  { id: 'camaron-ajillo', n: 'Camarones al ajillo con arroz', p: 'mariscos', t: 25,
-    i: { camaron: 120, ajo: 3, mantequilla: 15, limon: 0.5, perejil: 0.15, arroz: 90, sal: 2 },
-    s: ['Cocina el arroz.',
-        'Derrite la mantequilla y dora el ajo picado sin quemarlo.',
-        'Agrega los camarones, sal y limón; saltea 3 min.',
-        'Termina con perejil y sirve con arroz.'] },
-
-  // ---------- HUEVO / VEGETARIANO ----------
-  { id: 'locro', n: 'Locro de papa', p: 'vegetal', t: 40,
-    i: { papa: 280, queso: 40, leche: 80, cblanca: 0.25, ajo: 1, achiote: 3, aguacate: 0.25, cilantro: 0.1, sal: 3 },
-    s: ['Haz un refrito de cebolla blanca, ajo y achiote.',
-        'Agrega la papa en cubos y agua hasta cubrir; cocina 25 min y aplasta un poco.',
-        'Suma la leche y el queso desmenuzado; cocina 5 min.',
-        'Sirve con aguacate y cilantro.'] },
-  { id: 'menestra-huevo', n: 'Menestra de lenteja con huevo y maduro', p: 'huevo', t: 45,
-    i: { lenteja: 70, huevo: 1, maduro: 0.5, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, arroz: 90, aceite: 10, sal: 3 },
-    s: ['Cocina la lenteja 20 min.',
-        'Haz un refrito de cebolla, tomate, pimiento, ajo y comino; júntalo con la lenteja 10 min.',
-        'Fríe el huevo y el maduro.',
-        'Sirve con arroz y cilantro.'] },
-  { id: 'tortilla-papa', n: 'Tortilla de papa y huevo', p: 'huevo', t: 35,
-    i: { huevo: 2, papa: 180, cebolla: 50, aceite: 25, sal: 3, lechuga: 0.15, tomate: 50 },
-    s: ['Corta la papa en láminas finas y la cebolla en pluma; fríelas a fuego medio hasta que estén suaves.',
-        'Bate los huevos con sal y mezcla con la papa escurrida.',
-        'Cuaja en sartén 5 min por lado, volteando con un plato.',
-        'Sirve con ensalada.'] },
-  { id: 'bolon', c: ['desayuno', 'almuerzo', 'cena'], n: 'Bolón de verde con queso y huevo', p: 'huevo', t: 35,
-    i: { verde: 1.5, queso: 50, huevo: 1, mantequilla: 10, aceite: 10, sal: 2 },
-    s: ['Cocina o fríe el verde en trozos hasta que esté suave.',
-        'Aplástalo caliente con mantequilla, sal y el queso.',
-        'Forma bolas y dóralas en el sartén.',
-        'Sirve con huevo frito.'] },
-  { id: 'tigrillo', c: ['desayuno', 'almuerzo', 'cena'], n: 'Tigrillo', p: 'huevo', t: 30,
-    i: { verde: 1.5, huevo: 1.5, queso: 50, cblanca: 0.25, mantequilla: 10, leche: 30, sal: 2 },
-    s: ['Cocina el verde en agua con sal y aplástalo en trozos.',
-        'Sofríe la cebolla blanca en mantequilla y agrega el verde.',
-        'Añade los huevos batidos con la leche y el queso; mezcla hasta que cuajen.',
-        'Sirve caliente.'] },
-  { id: 'crema-zapallo', n: 'Crema de zapallo con pan', p: 'vegetal', t: 35,
-    i: { zapallo: 250, papa: 80, cebolla: 40, ajo: 1, leche: 80, crema: 20, pan: 1, mantequilla: 10, sal: 3 },
-    s: ['Sofríe cebolla y ajo en la mantequilla.',
-        'Agrega zapallo y papa en cubos con agua hasta cubrir; cocina 20 min.',
-        'Licúa con la leche y vuelve a calentar.',
-        'Sirve con un chorrito de crema y pan.'] },
-  { id: 'arroz-menestra-frejol', n: 'Arroz con menestra de fréjol y maduro', p: 'vegetal', t: 70,
-    i: { frejol: 70, arroz: 90, maduro: 0.5, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, aceite: 10, sal: 3 },
-    s: ['Remoja el fréjol la noche anterior y cocínalo 40 min.',
-        'Haz un refrito de cebolla, tomate, pimiento, ajo y comino; mézclalo con el fréjol 15 min.',
-        'Fríe el maduro.',
-        'Sirve con arroz y cilantro.'] },
-  { id: 'tallarin-queso', n: 'Tallarín en salsa de tomate con queso', p: 'vegetal', t: 25,
-    i: { fideo: 110, tomate: 130, pastatomate: 25, cebolla: 40, ajo: 1, oregano: 1, mozzarella: 30, aceite: 10, sal: 3 },
-    s: ['Cocina el fideo en agua con sal.',
-        'Sofríe cebolla y ajo; agrega el tomate licuado, la pasta y el orégano.',
-        'Cocina 10 min.',
-        'Mezcla con el fideo y cubre con queso rallado.'] },
-  { id: 'omelette', c: ['desayuno', 'almuerzo', 'cena'], n: 'Omelette de verduras con pan', p: 'huevo', t: 15,
-    i: { huevo: 2, pimiento: 0.25, tomate: 40, cebolla: 20, espinaca: 0.15, queso: 30, pan: 2, aceite: 5, sal: 2 },
-    s: ['Pica pimiento, tomate, cebolla y espinaca; saltéalos 2 min.',
-        'Bate los huevos con sal y viértelos sobre las verduras.',
-        'Agrega el queso, dobla y cocina 2 min más.',
-        'Sirve con pan.'] },
-  { id: 'sopa-quinua', n: 'Sopa de quinua', p: 'vegetal', t: 45,
-    i: { quinua: 50, papa: 120, zanahoria: 30, arveja: 20, col: 0.08, queso: 30, leche: 40, cblanca: 0.25, ajo: 1, achiote: 3, sal: 3 },
-    s: ['Lava bien la quinua.',
-        'Haz un refrito de cebolla blanca, ajo y achiote; agrega quinua y agua y cocina 15 min.',
-        'Suma papa, zanahoria, arveja y col; cocina 15 min.',
-        'Termina con leche y queso.'] },
-  { id: 'mote-pillo', c: ['desayuno', 'almuerzo', 'cena'], n: 'Mote pillo', p: 'huevo', t: 25,
-    i: { mote: 150, huevo: 1.5, cblanca: 0.25, leche: 30, mantequilla: 10, achiote: 3, cilantro: 0.1, queso: 30, sal: 2 },
-    s: ['Calienta el mote cocido.',
-        'Sofríe la cebolla blanca con mantequilla y achiote; agrega el mote.',
-        'Añade los huevos batidos con la leche y mezcla hasta que cuajen.',
-        'Termina con queso y cilantro.'] },
-  { id: 'quesadillas', n: 'Quesadillas de queso y vegetales', p: 'vegetal', t: 20,
-    i: { tortilla: 2, mozzarella: 50, pimiento: 0.25, cebolla: 20, champi: 30, aceite: 5, aguacate: 0.25, sal: 1 },
-    s: ['Saltea pimiento, cebolla y champiñones.',
-        'Rellena las tortillas con queso y vegetales.',
-        'Dóralas en sartén 2 min por lado.',
-        'Sirve con aguacate.'] },
-  { id: 'brocoli-gratinado', n: 'Brócoli y papa gratinados', p: 'vegetal', t: 45,
-    i: { brocoli: 0.3, papa: 200, leche: 80, mantequilla: 10, harina: 10, mozzarella: 40, sal: 3 },
-    s: ['Cocina la papa en rodajas y el brócoli en ramitos 5 min.',
-        'Haz una salsa blanca: mantequilla, harina y leche, removiendo hasta espesar.',
-        'Pon papa y brócoli en una fuente, cubre con la salsa y el queso.',
-        'Gratina a 200 °C por 15 min.'] },
-  { id: 'sopa-lenteja', n: 'Sopa de lenteja', p: 'vegetal', t: 45,
-    i: { lenteja: 60, papa: 100, zanahoria: 30, cebolla: 30, tomate: 30, ajo: 1, comino: 1, cilantro: 0.1, aceite: 5, sal: 3 },
-    s: ['Haz un refrito de cebolla, tomate, ajo y comino.',
-        'Agrega la lenteja y agua (1,5 litros); cocina 20 min.',
-        'Suma papa y zanahoria en cubos; cocina 15 min.',
-        'Termina con cilantro.'] },
-  { id: 'espagueti-champi', n: 'Espagueti con champiñones y crema', p: 'vegetal', t: 25,
-    i: { fideo: 110, champi: 70, crema: 50, ajo: 1, cebolla: 20, mantequilla: 10, sal: 3 },
-    s: ['Cocina el fideo en agua con sal.',
-        'Saltea cebolla, ajo y champiñones en mantequilla.',
-        'Agrega la crema y cocina 3 min.',
-        'Mezcla con el fideo.'] },
-  { id: 'huevos-rancheros', c: ['desayuno', 'almuerzo', 'cena'], n: 'Huevos rancheros con fréjol', p: 'huevo', t: 40,
-    i: { huevo: 2, frejol: 50, tomate: 80, cebolla: 30, pimiento: 0.2, tortilla: 2, aguacate: 0.25, comino: 1, aceite: 10, sal: 2 },
-    s: ['Cocina el fréjol (remojado) y aplástalo con comino y sal.',
-        'Haz una salsa con tomate, cebolla y pimiento picados.',
-        'Fríe los huevos.',
-        'Sirve sobre tortillas calientes con fréjol, salsa y aguacate.'] },
-
-  // ---------- DESAYUNOS ----------
-  { id: 'd-revueltos', c: ['desayuno'], n: 'Huevos revueltos con pan y café con leche', p: 'huevo', t: 10,
-    i: { huevo: 2, pan: 2, mantequilla: 5, leche: 150, cafe: 3, azucar: 8, sal: 1 },
-    s: ['Bate los huevos con sal y una cucharada de leche.',
-        'Cocínalos a fuego bajo con la mantequilla, moviendo hasta que cuajen.',
-        'Calienta el resto de la leche y prepara el café.',
-        'Sirve con pan.'] },
-  { id: 'd-avena-guineo', c: ['desayuno'], n: 'Avena con leche, guineo y canela', p: 'vegetal', t: 10,
-    i: { avena: 40, leche: 200, guineo: 0.5, canela: 0.5, azucar: 10 },
-    s: ['Hierve la leche con la canela.',
-        'Agrega la avena y cocina 5 min removiendo.',
-        'Endulza al gusto.',
-        'Sirve con rodajas de guineo.'] },
-  { id: 'd-batido', c: ['desayuno'], n: 'Batido de guineo con avena y pan', p: 'vegetal', t: 5,
-    i: { leche: 250, guineo: 1, avena: 20, azucar: 8, pan: 1, mantequilla: 5 },
-    s: ['Licúa la leche fría con el guineo, la avena y el azúcar.',
-        'Sirve con pan con mantequilla.'] },
-  { id: 'd-yogur-granola', c: ['desayuno'], n: 'Yogur con granola y fruta', p: 'vegetal', t: 5,
-    i: { yogur: 200, granola: 40, guineo: 0.5, papaya: 100 },
-    s: ['Pica el guineo y la papaya.',
-        'Sirve el yogur con la fruta y la granola encima.'] },
-  { id: 'd-pan-huevo-jugo', c: ['desayuno'], n: 'Pan con huevo frito, queso y jugo de naranja', p: 'huevo', t: 10,
-    i: { pan: 2, huevo: 1, queso: 30, naranja: 2, aceite: 5, sal: 1 },
-    s: ['Exprime las naranjas para el jugo.',
-        'Fríe el huevo.',
-        'Abre el pan y rellénalo con el huevo y el queso.'] },
-  { id: 'd-sanduche', c: ['desayuno'], n: 'Sánduche de jamón y queso con café con leche', p: 'cerdo', t: 10,
-    i: { pan: 2, jamon: 30, mozzarella: 30, mantequilla: 5, leche: 150, cafe: 3, azucar: 8 },
-    s: ['Arma el pan con jamón y queso.',
-        'Tuéstalo en sartén con un poco de mantequilla hasta que el queso se derrita.',
-        'Sirve con café con leche.'] },
-  { id: 'd-ensalada-frutas', c: ['desayuno'], n: 'Ensalada de frutas con yogur', p: 'vegetal', t: 10,
-    i: { papaya: 120, guineo: 0.5, naranja: 1, yogur: 150, granola: 20 },
-    s: ['Pica la papaya, el guineo y la naranja en cubos.',
-        'Mezcla con el yogur.',
-        'Termina con granola.'] },
-  { id: 'd-panqueques', c: ['desayuno'], n: 'Panqueques de avena y guineo', p: 'huevo', t: 20,
-    i: { avena: 40, guineo: 1, huevo: 1, leche: 50, aceite: 5, mermelada: 20 },
-    s: ['Licúa la avena, el guineo, el huevo y la leche.',
-        'Cocina porciones de la mezcla en sartén con poco aceite, 2 min por lado.',
-        'Sirve con mermelada.'] },
-  { id: 'd-pan-mermelada', c: ['desayuno'], n: 'Pan con queso, mermelada y café con leche', p: 'vegetal', t: 5,
-    i: { pan: 2, queso: 40, mermelada: 20, leche: 150, cafe: 3, azucar: 8 },
-    s: ['Calienta la leche y prepara el café.',
-        'Sirve el pan con queso y mermelada.'] },
-  { id: 'd-huevos-tibios', c: ['desayuno'], n: 'Huevos tibios con pan y jugo de papaya', p: 'huevo', t: 10,
-    i: { huevo: 2, pan: 2, papaya: 150, azucar: 8, sal: 1 },
-    s: ['Cocina los huevos 4 min en agua hirviendo.',
-        'Licúa la papaya con agua fría y azúcar.',
-        'Sirve los huevos con sal y pan.'] },
-  { id: 'd-muchines', c: ['desayuno'], n: 'Muchines de yuca con queso y café', p: 'vegetal', t: 40,
-    i: { yuca: 200, queso: 40, huevo: 0.5, aceite: 20, cafe: 3, azucar: 8, sal: 2 },
-    s: ['Cocina la yuca en agua con sal hasta que esté suave y aplástala.',
-        'Mézclala con el huevo y forma bolitas rellenas de queso.',
-        'Fríelas hasta que doren.',
-        'Sirve con café.'] },
-  { id: 'd-maduro-queso', c: ['desayuno'], n: 'Maduro asado con queso y café con leche', p: 'vegetal', t: 25,
-    i: { maduro: 1, queso: 50, mantequilla: 5, leche: 150, cafe: 3, azucar: 8 },
-    s: ['Asa el maduro con cáscara en el horno o sartén 20 min, o pélalo y dóralo con mantequilla.',
-        'Ábrelo y rellénalo con el queso.',
-        'Sirve con café con leche.'] },
-];
-
-</script>
-<script>
-// Menú Semanal — lógica de la app (todo local, se guarda en localStorage)
 'use strict';
 
+const SECCIONES = ['Carnes y aves', 'Pescados', 'Lácteos y huevos', 'Frutas y verduras', 'Granos y abarrotes', 'Panadería y tostadas', 'Bebidas', 'Despensa'];
+const S = { C: SECCIONES[0], P: SECCIONES[1], L: SECCIONES[2], F: SECCIONES[3], G: SECCIONES[4], B: SECCIONES[5], T: SECCIONES[6], D: SECCIONES[7] };
+
+// Factor sobre el precio de Megamaxi (ajusta tus precios reales en "Precios").
+const SUPERMERCADOS = {
+  megamaxi:   { n: 'Megamaxi',       f: 1.00 },
+  supermaxi:  { n: 'Supermaxi',      f: 1.00 },
+  tia:        { n: 'Tía',            f: 0.93 },
+  aki:        { n: 'Akí',            f: 0.90 },
+  santamaria: { n: 'Santa María',    f: 0.92 },
+  comisariato:{ n: 'Mi Comisariato', f: 0.97 },
+};
+
+const ALERGENOS = { gluten: 'Gluten', lacteos: 'Lácteos', pescado: 'Pescado' };
+const PROTEINAS = { pollo: 'Pollo', res: 'Res', cerdo: 'Cerdo', pescado: 'Pescado', huevo: 'Huevo', queso: 'Queso' };
+
+// n nombre · s sección · u unidad (g, ml, u) · pk tamaño del paquete · pl cómo se vende · pr precio
+// w: se vende al peso (pk = 1 kg, se compra por cuartos de kilo) · a alérgenos · desp despensa
+// ru/rf: unidad para mostrar en la receta (cda/cdta) y gramos por cuchara
+const INGREDIENTES = {
+  // Carnes y aves (al peso, precio por kilo)
+  muslo:     { n: 'Muslos de pollo',              s: S.C, u: 'g', pk: 1000, w: 1, pl: 'kg', pr: 3.73 },
+  pierna:    { n: 'Piernas de pollo',             s: S.C, u: 'g', pk: 1000, w: 1, pl: 'kg', pr: 5.61 },
+  pechuga:   { n: 'Pechuga de pollo sin piel',    s: S.C, u: 'g', pk: 1000, w: 1, pl: 'kg', pr: 7.37 },
+  molida:    { n: 'Carne molida de res',          s: S.C, u: 'g', pk: 1000, w: 1, pl: 'kg', pr: 5.58 },
+  pulpa:     { n: 'Pulpa de res (redonda)',       s: S.C, u: 'g', pk: 1000, w: 1, pl: 'kg', pr: 9.00 },
+  bistec:    { n: 'Bistec de res',                s: S.C, u: 'g', pk: 1000, w: 1, pl: 'kg', pr: 10.71 },
+  chuleta:   { n: 'Chuleta de cerdo delgada',     s: S.C, u: 'g', pk: 1000, w: 1, pl: 'kg', pr: 6.18 },
+  cerdo:     { n: 'Carne de cerdo (pierna)',      s: S.C, u: 'g', pk: 1000, w: 1, pl: 'kg', pr: 6.51 },
+  // Pescados
+  tilapia:   { n: 'Filete de tilapia',            s: S.P, u: 'g', pk: 454, pl: 'bandeja 454 g', pr: 5.77, a: ['pescado'] },
+  atun:      { n: 'Atún en agua',                 s: S.P, u: 'g', pk: 160, pl: 'lata 160 g', pr: 1.49, a: ['pescado'] },
+  // Lácteos y huevos
+  huevo:     { n: 'Huevos',                       s: S.L, u: 'u', pk: 30, pl: 'cubeta 30 u', pr: 4.49, ru: 'u' },
+  queso:     { n: 'Queso fresco',                 s: S.L, u: 'g', pk: 500, pl: '500 g', pr: 3.64, a: ['lacteos'] },
+  leche:     { n: 'Leche',                        s: S.L, u: 'ml', pk: 1000, pl: 'litro', pr: 1.05, a: ['lacteos'] },
+  mantequilla:{ n: 'Mantequilla',                 s: S.L, u: 'g', pk: 250, pl: '250 g', pr: 2.60, a: ['lacteos'], ru: 'cda', rf: 14 },
+  // Frutas y verduras
+  papa:      { n: 'Papa chola',                   s: S.F, u: 'g', pk: 1500, pl: 'funda 1,5 kg', pr: 1.74 },
+  verde:     { n: 'Plátano verde',                s: S.F, u: 'u', pk: 5, pl: 'funda 5 u', pr: 0.99, ru: 'u' },
+  maduro:    { n: 'Plátano maduro',               s: S.F, u: 'u', pk: 4, pl: 'funda 4 u', pr: 0.99, ru: 'u' },
+  yuca:      { n: 'Yuca',                         s: S.F, u: 'g', pk: 1200, pl: 'funda 1,2 kg', pr: 0.99 },
+  tomate:    { n: 'Tomate riñón',                 s: S.F, u: 'g', pk: 1100, pl: 'funda 1,1 kg', pr: 0.99 },
+  cebolla:   { n: 'Cebolla paiteña',              s: S.F, u: 'g', pk: 1200, pl: 'funda 1,2 kg', pr: 0.99 },
+  cblanca:   { n: 'Cebolla blanca (larga)',       s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 1.08, ru: 'atado' },
+  pimiento:  { n: 'Pimiento verde',               s: S.F, u: 'u', pk: 4, pl: 'funda 4 u', pr: 0.99, ru: 'u' },
+  lechuga:   { n: 'Lechuga criolla',              s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.54, ru: 'u' },
+  pepino:    { n: 'Pepino',                       s: S.F, u: 'g', pk: 1000, pl: 'funda 1 kg', pr: 0.99 },
+  zanahoria: { n: 'Zanahoria',                    s: S.F, u: 'g', pk: 1500, pl: 'funda 1,5 kg', pr: 0.49 },
+  col:       { n: 'Col blanca',                   s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.49, ru: 'u' },
+  remolacha: { n: 'Remolacha',                    s: S.F, u: 'g', pk: 800, pl: 'funda 800 g', pr: 0.49 },
+  brocoli:   { n: 'Brócoli',                      s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.49, ru: 'u' },
+  vainita:   { n: 'Vainita',                      s: S.F, u: 'g', pk: 500, pl: 'funda 500 g', pr: 0.49 },
+  aguacate:  { n: 'Aguacate',                     s: S.F, u: 'u', pk: 3, pl: 'funda 3 u', pr: 0.99, ru: 'u' },
+  limon:     { n: 'Limón sutil',                  s: S.F, u: 'u', pk: 25, pl: 'funda 1,2 kg', pr: 0.99, ru: 'u' },
+  cilantro:  { n: 'Cilantro',                     s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 0.63, ru: 'atado' },
+  // Granos y abarrotes
+  arroz:     { n: 'Arroz',                        s: S.G, u: 'g', pk: 2000, pl: 'funda 2 kg', pr: 2.99 },
+  lenteja:   { n: 'Lenteja',                      s: S.G, u: 'g', pk: 454, pl: 'funda 454 g', pr: 1.50 },
+  frejol:    { n: 'Fréjol rojo cocido',           s: S.G, u: 'g', pk: 425, pl: 'lata 425 g', pr: 1.35 },
+  mote:      { n: 'Mote pelado',                  s: S.G, u: 'g', pk: 500, pl: 'funda 500 g', pr: 0.90 },
+  // Panadería y tostadas
+  panmolde:  { n: 'Pan de molde integral',        s: S.B, u: 'u', pk: 20, pl: 'funda 20 rebanadas', pr: 1.89, a: ['gluten'], ru: 'rebanada' },
+  salmas:    { n: 'Salmas horneadas de maíz (tipo nacho)', s: S.B, u: 'g', pk: 150, pl: 'funda', pr: 2.73 },
+  grile:     { n: 'Mini tostadas horneadas',      s: S.B, u: 'g', pk: 120, pl: 'funda 120 g', pr: 1.53, a: ['gluten'] },
+  // Bebidas
+  te:        { n: 'Té negro (bolsitas)',          s: S.T, u: 'u', pk: 25, pl: 'caja 25 u', pr: 1.07, ru: 'bolsita' },
+  horchata:  { n: 'Horchata para infusión',       s: S.T, u: 'u', pk: 8, pl: 'funda 25 g', pr: 0.59, ru: 'porción' },
+  cafe:      { n: 'Café soluble',                 s: S.T, u: 'g', pk: 50, pl: 'frasco 50 g', pr: 3.50, ru: 'cdta', rf: 2 },
+  // Despensa (se asume que ya lo tienes; desmárcalo en la lista si no)
+  aceite:    { n: 'Aceite de girasol',            s: S.D, u: 'ml', pk: 900, pl: 'botella 900 ml', pr: 2.49, desp: 1, ru: 'cda', rf: 15 },
+  sal:       { n: 'Sal',                          s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 0.50, desp: 1, ru: 'gusto' },
+  azucar:    { n: 'Azúcar',                       s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 1.10, desp: 1, ru: 'cdta', rf: 5 },
+  ajo:       { n: 'Ajo pelado',                   s: S.D, u: 'u', pk: 45, pl: 'funda 180 g', pr: 0.79, desp: 1, ru: 'diente' },
+  comino:    { n: 'Comino',                       s: S.D, u: 'g', pk: 150, pl: '150 g', pr: 2.70, desp: 1, ru: 'cdta', rf: 2 },
+  achiote:   { n: 'Achiote líquido',              s: S.D, u: 'ml', pk: 500, pl: '500 ml', pr: 1.69, desp: 1, ru: 'cdta', rf: 5 },
+  harina:    { n: 'Harina de trigo',              s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 1.25, desp: 1, a: ['gluten'], ru: 'cda', rf: 10 },
+  pasta:     { n: 'Pasta de tomate',              s: S.D, u: 'g', pk: 200, pl: 'sachet 200 g', pr: 0.85, desp: 1, ru: 'cda', rf: 15 },
+};
+
+// Partes de plato. k: huevo | base | bebida | prot | carb | ens
+// Cantidades POR PERSONA. p: tipo de proteína · t: minutos · cb: carbohidratos que mejor le van
+// m: comidas en que va la proteína · f: foto
+const PARTES = [
+  // ---------- DESAYUNO: HUEVOS ----------
+  { id: 'h-revueltos', k: 'huevo', n: 'Huevos revueltos con tomate y cebolla', t: 10,
+    i: { huevo: 2, tomate: 40, cebolla: 20, aceite: 5, sal: 1 },
+    s: ['Sofríe la cebolla y el tomate picados en el aceite 3 min.', 'Agrega los huevos batidos con sal y mueve a fuego bajo hasta que cuajen.'] },
+  { id: 'h-fritos', k: 'huevo', n: 'Huevos fritos', t: 6,
+    i: { huevo: 2, aceite: 8, sal: 1 },
+    s: ['Calienta el aceite, rompe los huevos y fríelos a fuego medio 3 min.', 'Échales sal y sirve con la yema a tu gusto.'] },
+  { id: 'h-duros', k: 'huevo', n: 'Huevos duros', t: 12,
+    i: { huevo: 2, sal: 1 },
+    s: ['Pon los huevos en agua fría y cocina 10 min desde que hierve.', 'Pásalos a agua fría, pélalos y sirve con sal.'] },
+  { id: 'h-tibios', k: 'huevo', n: 'Huevos tibios', t: 6,
+    i: { huevo: 2, sal: 1 },
+    s: ['Mete los huevos en agua hirviendo 4 min.', 'Ábrelos en una taza con sal.'] },
+  { id: 'h-omelette-queso', k: 'huevo', n: 'Omelette de queso', t: 10,
+    i: { huevo: 2, queso: 30, aceite: 5, sal: 1 },
+    s: ['Bate los huevos con sal y viértelos en el sartén caliente con aceite.', 'Cuando cuaje la base pon el queso desmenuzado, dobla y deja 1 min más.'] },
+  { id: 'h-omelette-verduras', k: 'huevo', n: 'Omelette de pimiento y tomate', t: 12,
+    i: { huevo: 2, pimiento: 0.2, tomate: 30, cebolla: 15, aceite: 5, sal: 1 },
+    s: ['Sofríe pimiento, cebolla y tomate picados 3 min.', 'Agrega los huevos batidos con sal, cuaja, dobla y sirve.'] },
+  { id: 'h-cebollin', k: 'huevo', n: 'Huevos revueltos con cebolla blanca', t: 8,
+    i: { huevo: 2, cblanca: 0.15, aceite: 5, sal: 1 },
+    s: ['Sofríe la cebolla blanca picada fina 2 min.', 'Suma los huevos batidos con sal y revuelve hasta que cuajen.'] },
+  { id: 'h-aguacate', k: 'huevo', n: 'Huevos duros con aguacate', t: 12,
+    i: { huevo: 2, aguacate: 0.33, limon: 0.2, sal: 1 },
+    s: ['Cocina los huevos 10 min y pélalos.', 'Sirve con aguacate en tajadas, limón y sal.'] },
+
+  // ---------- DESAYUNO: PAN / TOSTADA ----------
+  { id: 'b-molde', k: 'base', n: 'Pan de molde tostado', t: 3, i: { panmolde: 2 },
+    s: ['Tuesta 2 rebanadas en el sartén o tostadora.'] },
+  { id: 'b-salmas', k: 'base', n: 'Salmas horneadas de maíz', t: 0, i: { salmas: 25 },
+    s: ['Sirve unas 6 salmas (las tostadas horneadas que saben a nacho).'] },
+  { id: 'b-grile', k: 'base', n: 'Mini tostadas horneadas', t: 0, i: { grile: 20 },
+    s: ['Sirve un puñado de mini tostadas.'] },
+  { id: 'b-verde', k: 'base', n: 'Verde asado', t: 20, i: { verde: 0.5, sal: 1 },
+    s: ['Pela el verde y ásalo en el sartén o al horno 15–20 min, volteando.'] },
+  { id: 'b-maduro', k: 'base', n: 'Maduro asado', t: 15, i: { maduro: 0.5 },
+    s: ['Ásalo con cáscara en el sartén tapado 15 min, volteando.'] },
+
+  // ---------- DESAYUNO: BEBIDA ----------
+  { id: 'd-te', k: 'bebida', n: 'Té negro', t: 3, i: { te: 1, azucar: 5 },
+    s: ['Deja la bolsita 3 min en agua hirviendo; endulza al gusto.'] },
+  { id: 'd-horchata', k: 'bebida', n: 'Agüita de horchata', t: 5, i: { horchata: 1, azucar: 5, limon: 0.1 },
+    s: ['Hierve la horchata 3 min, cuela y sirve con unas gotas de limón.'] },
+  { id: 'd-cafe', k: 'bebida', n: 'Café con leche', t: 3, i: { cafe: 2, leche: 150, azucar: 5 },
+    s: ['Calienta la leche y disuelve el café.'] },
+  { id: 'd-cafe-negro', k: 'bebida', n: 'Café negro', t: 2, i: { cafe: 2, azucar: 5 },
+    s: ['Disuelve el café en agua caliente.'] },
+
+  // ---------- PROTEÍNAS ----------
+  { id: 'p-seco-pollo', k: 'prot', p: 'pollo', n: 'Seco de pollo', t: 45, f: 'seco-pollo', cb: ['c-arroz-maduro', 'c-arroz'],
+    i: { muslo: 220, cebolla: 40, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 4, aceite: 5, sal: 2 },
+    s: ['Licúa tomate, cebolla, pimiento, ajo y la mitad del cilantro con ½ taza de agua.', 'Dora los muslos con achiote y aceite; agrega el licuado y el comino.', 'Cocina tapado a fuego bajo 35 min hasta que la salsa espese.', 'Termina con el resto del cilantro picado.'] },
+  { id: 'p-pollo-horno', k: 'prot', p: 'pollo', n: 'Pollo al horno con ajo y limón', t: 50, f: 'pollo-horno', cb: ['c-papas-doradas', 'c-papas', 'c-arroz'],
+    i: { pierna: 230, ajo: 1.5, limon: 0.5, comino: 1, aceite: 5, sal: 2 },
+    s: ['Adoba las piernas con ajo machacado, limón, comino, sal y aceite (15 min mínimo).', 'Hornea a 200 °C unos 40 min, volteando a la mitad.'] },
+  { id: 'p-pechuga-plancha', k: 'prot', p: 'pollo', n: 'Pechuga a la plancha', t: 20, f: 'pollo-plancha-lenteja', cb: ['c-arroz-lenteja', 'c-papas', 'c-arroz'],
+    i: { pechuga: 150, ajo: 1, limon: 0.3, comino: 0.5, aceite: 5, sal: 2 },
+    s: ['Abre la pechuga en filetes y adóbala con ajo, limón, comino y sal.', 'Cocina en sartén bien caliente con poco aceite 4–5 min por lado.'] },
+  { id: 'p-pollo-apanado', k: 'prot', p: 'pollo', n: 'Pollo apanado', t: 30, f: 'pollo-apanado', cb: ['c-arroz', 'c-papas-doradas', 'c-pure'],
+    i: { pechuga: 140, huevo: 0.5, harina: 25, aceite: 20, sal: 2 },
+    s: ['Corta filetes finos y sazona con sal.', 'Pásalos por harina, huevo batido y otra vez harina.', 'Fríe 4 min por lado en aceite caliente.'] },
+  { id: 'p-pollo-guisado', k: 'prot', p: 'pollo', n: 'Pollo guisado con zanahoria', t: 40, f: 'pollo-guisado', cb: ['c-arroz', 'c-papas'],
+    i: { muslo: 220, cebolla: 40, tomate: 60, zanahoria: 40, pimiento: 0.25, ajo: 1, achiote: 3, comino: 0.5, aceite: 5, sal: 2 },
+    s: ['Haz un refrito de cebolla, pimiento, ajo y achiote.', 'Agrega el pollo, el tomate rallado, la zanahoria y ½ taza de agua.', 'Cocina tapado 30 min a fuego bajo.'] },
+  { id: 'p-carne-asada', k: 'prot', p: 'res', n: 'Carne asada', t: 20, cb: ['c-arroz-frejol', 'c-arroz-lenteja', 'c-patacones'],
+    i: { pulpa: 140, ajo: 1, comino: 0.5, limon: 0.3, aceite: 5, sal: 2 },
+    s: ['Corta la pulpa en filetes finos y adóbala con ajo, comino, limón y sal.', 'Ásala en sartén o plancha muy caliente 3 min por lado.'] },
+  { id: 'p-bistec', k: 'prot', p: 'res', n: 'Bistec de carne encebollado', t: 30, cb: ['c-arroz', 'c-papas'],
+    i: { bistec: 140, cebolla: 60, tomate: 60, pimiento: 0.2, ajo: 1, comino: 0.5, aceite: 5, sal: 2 },
+    s: ['Sazona los bisteces con ajo, comino y sal y dóralos.', 'En el mismo sartén sofríe cebolla y pimiento en plumas y el tomate.', 'Vuelve a poner la carne, tapa y cocina 15 min con un chorrito de agua.'] },
+  { id: 'p-seco-carne', k: 'prot', p: 'res', n: 'Seco de carne', t: 70, f: 'seco-carne', cb: ['c-arroz-maduro', 'c-arroz'],
+    i: { pulpa: 150, cebolla: 40, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 4, aceite: 5, sal: 2 },
+    s: ['Licúa tomate, cebolla, pimiento, ajo y cilantro.', 'Dora la carne en cubos con achiote; agrega el licuado y el comino.', 'Cocina tapado a fuego bajo 1 hora (o 25 min en olla de presión).'] },
+  { id: 'p-estofado', k: 'prot', p: 'res', n: 'Estofado de carne', t: 60, f: 'estofado-carne', cb: ['c-arroz', 'c-pure'],
+    i: { pulpa: 140, zanahoria: 40, cebolla: 40, tomate: 60, pimiento: 0.2, ajo: 1, comino: 0.5, pasta: 10, aceite: 5, sal: 2 },
+    s: ['Dora la carne en cubos.', 'Agrega refrito de cebolla, pimiento y ajo, el tomate, la pasta y la zanahoria.', 'Cocina tapado con 1 taza de agua 45 min.'] },
+  { id: 'p-albondigas', k: 'prot', p: 'res', n: 'Albóndigas en salsa de tomate', t: 35, f: 'albondigas', cb: ['c-arroz', 'c-pure'],
+    i: { molida: 130, huevo: 0.25, cebolla: 30, tomate: 70, ajo: 1, comino: 0.5, pasta: 10, aceite: 5, sal: 2 },
+    s: ['Mezcla la carne con huevo, la mitad de la cebolla picada, ajo, comino y sal; forma bolitas.', 'Dóralas y retíralas.', 'Haz una salsa con el resto de la cebolla, el tomate licuado y la pasta; cocina las albóndigas en ella 15 min.'] },
+  { id: 'p-picadillo', k: 'prot', p: 'res', n: 'Carne molida guisada', t: 25, f: 'picadillo', cb: ['c-arroz', 'c-papas', 'c-arroz-maduro'],
+    i: { molida: 130, cebolla: 30, tomate: 50, pimiento: 0.2, zanahoria: 30, ajo: 1, comino: 0.5, aceite: 5, sal: 2 },
+    s: ['Sofríe cebolla, pimiento y ajo.', 'Agrega la carne y dórala desgranándola.', 'Suma tomate rallado, zanahoria en cubitos y comino; cocina 12 min.'] },
+  { id: 'p-chuleta', k: 'prot', p: 'cerdo', n: 'Chuleta de cerdo a la plancha', t: 20, f: 'chuleta-lenteja', cb: ['c-arroz-lenteja', 'c-papas-doradas', 'c-arroz'],
+    i: { chuleta: 170, ajo: 1, limon: 0.3, comino: 0.5, aceite: 5, sal: 2 },
+    s: ['Adoba las chuletas con ajo, limón, comino y sal.', 'Cocínalas en sartén caliente 5 min por lado.'] },
+  { id: 'p-fritada', k: 'prot', p: 'cerdo', n: 'Fritada', t: 60, f: 'fritada', cb: ['c-mote', 'c-papas', 'c-maduro'], m: ['almuerzo'],
+    i: { cerdo: 170, ajo: 1.5, comino: 1, cblanca: 0.15, sal: 2 },
+    s: ['Corta el cerdo en trozos y ponlo en olla con ajo, comino, cebolla blanca, sal y 1 taza de agua.', 'Cocina hasta que se evapore el agua (40 min).', 'Deja que se dore en su propia grasa, moviendo, 15 min más.'] },
+  { id: 'p-seco-chancho', k: 'prot', p: 'cerdo', n: 'Seco de chancho', t: 70, f: 'seco-chancho', cb: ['c-arroz-maduro', 'c-arroz'], m: ['almuerzo'],
+    i: { cerdo: 160, cebolla: 40, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 4, aceite: 5, sal: 2 },
+    s: ['Licúa tomate, cebolla, pimiento, ajo y cilantro.', 'Dora el cerdo con achiote, agrega el licuado y el comino.', 'Cocina tapado a fuego bajo 1 hora.'] },
+  { id: 'p-tilapia-frita', k: 'prot', p: 'pescado', n: 'Tilapia frita', t: 20, f: 'tilapia-patacones', cb: ['c-patacones', 'c-arroz', 'c-yuca'],
+    i: { tilapia: 150, limon: 0.3, ajo: 1, harina: 10, aceite: 15, sal: 2 },
+    s: ['Adoba el filete con limón, ajo y sal 10 min.', 'Pásalo por harina y fríelo 3–4 min por lado.'] },
+  { id: 'p-tilapia-plancha', k: 'prot', p: 'pescado', n: 'Tilapia a la plancha con limón', t: 15, cb: ['c-arroz', 'c-papas', 'c-patacones'],
+    i: { tilapia: 150, limon: 0.4, ajo: 1, aceite: 5, sal: 2 },
+    s: ['Adoba con limón, ajo y sal.', 'Cocina en sartén caliente con poco aceite 3 min por lado.'] },
+  { id: 'p-atun-encebollado', k: 'prot', p: 'pescado', n: 'Atún encebollado', t: 10, f: 'tallarin-atun', cb: ['c-arroz', 'c-yuca', 'c-patacones'],
+    i: { atun: 120, cebolla: 40, tomate: 40, limon: 0.4, cilantro: 0.1, aceite: 3, sal: 1 },
+    s: ['Corta cebolla y tomate en plumas y cúrtelos con limón y sal 5 min.', 'Mezcla con el atún escurrido, un chorrito de aceite y cilantro.'] },
+  { id: 'p-tortilla-huevo', k: 'prot', p: 'huevo', n: 'Tortilla de huevo con verduras', t: 15, m: ['merienda'],
+    i: { huevo: 2, pimiento: 0.2, tomate: 30, cebolla: 20, queso: 20, aceite: 5, sal: 1 },
+    s: ['Sofríe las verduras picadas.', 'Agrega los huevos batidos y el queso; cocina tapado a fuego bajo 6 min.'] },
+  { id: 'p-queso-plancha', k: 'prot', p: 'queso', n: 'Queso fresco a la plancha', t: 8, m: ['merienda'],
+    i: { queso: 90, aceite: 2 },
+    s: ['Corta el queso en tajadas de 1 cm y dóralas en sartén antiadherente 2 min por lado.'] },
+
+  // ---------- CARBOHIDRATOS ----------
+  { id: 'c-arroz', k: 'carb', n: 'Arroz blanco', t: 25, i: { arroz: 75, aceite: 3, ajo: 0.3, sal: 1 },
+    s: ['Sofríe el ajo en el aceite, agrega el arroz y 2 tazas de agua por taza con sal.', 'Cocina destapado hasta que seque y luego tapado a fuego bajo 15 min.'] },
+  { id: 'c-arroz-maduro', k: 'carb', n: 'Arroz con maduro', t: 25, i: { arroz: 70, maduro: 0.4, aceite: 8, sal: 1 },
+    s: ['Prepara el arroz blanco.', 'Fríe o asa el maduro en tajadas.'] },
+  { id: 'c-arroz-lenteja', k: 'carb', n: 'Arroz con menestra de lenteja', t: 40, i: { arroz: 60, lenteja: 40, cebolla: 15, ajo: 0.5, comino: 0.5, achiote: 2, aceite: 3, sal: 1 },
+    s: ['Cocina la lenteja en agua 25 min.', 'Haz un refrito de cebolla, ajo, comino y achiote; únelo a la lenteja y cocina 10 min hasta que espese.', 'Sirve con arroz blanco.'] },
+  { id: 'c-arroz-frejol', k: 'carb', n: 'Arroz con menestra de fréjol', t: 30, i: { arroz: 60, frejol: 80, cebolla: 15, ajo: 0.5, comino: 0.5, achiote: 2, aceite: 3, sal: 1 },
+    s: ['Haz un refrito de cebolla, ajo, comino y achiote.', 'Agrega el fréjol con su líquido y aplasta algunos granos; cocina 10 min.', 'Sirve con arroz blanco.'] },
+  { id: 'c-papas', k: 'carb', n: 'Papas cocinadas', t: 25, i: { papa: 200, sal: 1 },
+    s: ['Cocina las papas peladas en agua con sal 20 min.'] },
+  { id: 'c-papas-doradas', k: 'carb', n: 'Papas doradas', t: 30, i: { papa: 200, aceite: 8, sal: 1 },
+    s: ['Cocina las papas 12 min, córtalas y dóralas en el sartén con poco aceite.'] },
+  { id: 'c-pure', k: 'carb', n: 'Puré de papa', t: 25, i: { papa: 200, leche: 40, mantequilla: 5, sal: 1 },
+    s: ['Cocina las papas, aplástalas y mezcla con leche caliente, mantequilla y sal.'] },
+  { id: 'c-patacones', k: 'carb', n: 'Patacones', t: 20, i: { verde: 0.6, aceite: 12, sal: 1 },
+    s: ['Corta el verde en trozos, fríelos 4 min, aplástalos y vuelve a freír hasta dorar.'] },
+  { id: 'c-maduro', k: 'carb', n: 'Maduro asado', t: 15, i: { maduro: 0.6 },
+    s: ['Asa el maduro con cáscara en sartén tapado 15 min.'] },
+  { id: 'c-yuca', k: 'carb', n: 'Yuca cocinada', t: 30, i: { yuca: 180, sal: 1 },
+    s: ['Pela la yuca y cocínala en agua con sal 25 min, hasta que se abra.'] },
+  { id: 'c-mote', k: 'carb', n: 'Mote', t: 15, i: { mote: 100, sal: 1 },
+    s: ['Calienta el mote en agua con sal 10 min y escúrrelo.'] },
+
+  // ---------- ENSALADAS ----------
+  { id: 'e-lechuga-tomate', k: 'ens', n: 'Ensalada de lechuga y tomate', t: 5, i: { lechuga: 0.2, tomate: 60, limon: 0.3, aceite: 3, sal: 1 },
+    s: ['Lava y corta la lechuga y el tomate; aliña con limón, sal y aceite.'] },
+  { id: 'e-curtido', k: 'ens', n: 'Curtido de cebolla y tomate', t: 10, i: { cebolla: 50, tomate: 60, limon: 0.5, cilantro: 0.1, sal: 1 },
+    s: ['Corta la cebolla en plumas, lávala con sal y agua.', 'Mezcla con tomate, limón, sal y cilantro.'] },
+  { id: 'e-pepino', k: 'ens', n: 'Ensalada de pepino y tomate', t: 5, i: { pepino: 80, tomate: 50, cebolla: 15, limon: 0.3, sal: 1 },
+    s: ['Corta pepino, tomate y un poco de cebolla; aliña con limón y sal.'] },
+  { id: 'e-col', k: 'ens', n: 'Ensalada de col y zanahoria', t: 8, i: { col: 0.12, zanahoria: 50, limon: 0.4, aceite: 3, sal: 1 },
+    s: ['Ralla la col y la zanahoria; aliña con limón, sal y aceite.'] },
+  { id: 'e-remolacha', k: 'ens', n: 'Ensalada de remolacha y zanahoria', t: 30, i: { remolacha: 80, zanahoria: 50, cebolla: 15, limon: 0.3, sal: 1 },
+    s: ['Cocina la remolacha y la zanahoria 25 min; pélalas y córtalas en cubos.', 'Mezcla con cebolla picada fina, limón y sal.'] },
+  { id: 'e-aguacate', k: 'ens', n: 'Aguacate con tomate', t: 5, i: { aguacate: 0.33, tomate: 50, cebolla: 15, limon: 0.2, sal: 1 },
+    s: ['Corta aguacate y tomate en cubos, agrega cebolla, limón y sal.'] },
+  { id: 'e-brocoli', k: 'ens', n: 'Brócoli y vainita al vapor', t: 10, i: { brocoli: 0.25, vainita: 60, limon: 0.2, sal: 1 },
+    s: ['Cocina al vapor 5 min, aliña con limón y sal.'] },
+  { id: 'e-mixta', k: 'ens', n: 'Ensalada mixta (lechuga, pepino, zanahoria)', t: 8, i: { lechuga: 0.15, pepino: 50, zanahoria: 30, limon: 0.3, aceite: 3, sal: 1 },
+    s: ['Corta la lechuga, el pepino en rodajas y ralla la zanahoria; aliña con limón, sal y aceite.'] },
+];
+
+const P = Object.fromEntries(PARTES.map((x) => [x.id, x]));
+const KINDS = { huevo: 'Huevos', base: 'Pan / tostada', bebida: 'Bebida', prot: 'Proteína', carb: 'Carbohidrato', ens: 'Ensalada' };
+const KICON = { huevo: '🍳', base: '🍞', bebida: '☕', prot: '🍗', carb: '🍚', ens: '🥗' };
+const COMIDAS = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', merienda: 'Merienda' };
 const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
-const DELIVERY = { desayuno: 4, almuerzo: 7, cena: 7 }; // USD aprox. por persona pidiendo a domicilio
-const COMIDAS = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena' };
-const tipos = (r) => r.c || ['almuerzo', 'cena'];
-const LS = 'menuSemanal.v1';
+const DELIVERY = { desayuno: 3, almuerzo: 4, merienda: 4 }; // USD aprox. por persona: almuerzo del día / merienda de la esquina
+const partsOf = (m, s = st.settings) => m === 'desayuno' ? ['huevo', 'base', 'bebida'] : m === 'almuerzo' ? ['prot', 'carb', 'ens'] : (s.mcarb ? ['prot', 'carb', 'ens'] : ['prot', 'ens']);
+// porción según la comida (la merienda es más ligera)
+const FACTOR = { merienda: { prot: 0.85, carb: 0.6 } };
+const fac = (m, k) => (FACTOR[m] && FACTOR[m][k]) || 1;
+
+const LS = 'menuSemanal.v2';
 const $ = (s) => document.querySelector(s);
-const R = Object.fromEntries(RECETAS.map((r) => [r.id, r]));
 
 // ---------- Estado ----------
 const DEFAULT = {
-  settings: { store: 'tia', budget: 40, people: 2, days: 5, comidas: ['cena'], maxTime: 999, evitar: [], alerg: [] },
-  plan: [],          // [{ d: 0..6, m: 'almuerzo'|'cena', r: recetaId, lock: bool }]
-  have: {},          // ingrediente -> true/false (explícito); si falta, despensa = true
-  prices: {},        // store -> { ingrediente: precio }
-  history: [],       // recetas de la semana anterior
+  settings: { store: 'megamaxi', budget: 55, people: 2, days: 7, comidas: ['desayuno', 'almuerzo', 'merienda'], maxTime: 999, evitar: [], alerg: [], mcarb: false, bases: ['b-molde', 'b-salmas', 'b-grile'], bebidas: ['d-te', 'd-horchata'] },
+  plan: [],   // [{ d, m, x: { huevo|base|bebida|prot|carb|ens: parteId }, lock }]
+  have: {}, prices: {}, history: [],
 };
 let st = load();
-
 function load() {
   try {
     const raw = JSON.parse(localStorage.getItem(LS));
-    if (raw) {
-      const out = { ...DEFAULT, ...raw, settings: { ...DEFAULT.settings, ...raw.settings } };
-      const old = out.settings.meals; // versión anterior: 'cena' | 'almuerzo' | 'ambas'
-      if (old) { if (!raw.settings.comidas) out.settings.comidas = old === 'ambas' ? ['almuerzo', 'cena'] : [old]; delete out.settings.meals; }
-      return out;
-    }
+    if (raw) return { ...DEFAULT, ...raw, settings: { ...DEFAULT.settings, ...raw.settings } };
+    const v1 = JSON.parse(localStorage.getItem('menuSemanal.v1'));
+    if (v1 && v1.settings) { const d = structuredClone(DEFAULT); d.settings.people = v1.settings.people || 2; return d; }
   } catch (e) { /* ignore */ }
   return structuredClone(DEFAULT);
 }
-const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* sin almacenamiento: funciona igual, sin guardar */ } };
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* sin almacenamiento */ } };
 
 // ---------- Precios y costos ----------
+const round2 = (n) => Math.round(n * 100) / 100;
+const money = (n) => '$' + n.toFixed(2);
 function price(id) {
   const o = st.prices[st.settings.store];
   if (o && o[id] != null) return o[id];
   return round2(INGREDIENTES[id].pr * SUPERMERCADOS[st.settings.store].f);
 }
-const round2 = (n) => Math.round(n * 100) / 100;
-const money = (n) => '$' + n.toFixed(2);
-
-function costPP(r) { // costo proporcional por persona
-  let c = 0;
-  for (const [id, q] of Object.entries(r.i)) c += (q / INGREDIENTES[id].pk) * price(id);
+function partCost(id, m) { // costo proporcional por persona
+  const x = P[id]; const f = fac(m, x.k); let c = 0;
+  for (const [iid, q] of Object.entries(x.i)) if (!INGREDIENTES[iid].desp) c += (q * f / INGREDIENTES[iid].pk) * price(iid);
   return c;
 }
+const plateCost = (sl) => Object.values(sl.x).reduce((a, id) => a + partCost(id, sl.m), 0);
 const isHave = (id) => (st.have[id] != null ? st.have[id] : !!INGREDIENTES[id].desp);
 
-function buildList(plan = st.plan) {
-  const need = {};
-  const n = st.settings.people;
-  for (const sl of plan) {
-    const r = R[sl.r]; if (!r) continue;
-    for (const [id, q] of Object.entries(r.i)) need[id] = (need[id] || 0) + q * n;
+function needOf(plan) {
+  const need = {}; const n = st.settings.people;
+  for (const sl of plan) for (const id of Object.values(sl.x)) {
+    if (!id || !P[id]) continue; const f = fac(sl.m, P[id].k);
+    for (const [iid, q] of Object.entries(P[id].i)) need[iid] = (need[iid] || 0) + q * f * n;
   }
-  const items = Object.entries(need).map(([id, q]) => {
-    const ing = INGREDIENTES[id];
-    const packs = Math.max(1, Math.ceil(q / ing.pk - 0.03));
-    return { id, ing, q, packs, cost: packs * price(id) };
+  return need;
+}
+function packsFor(ing, q) {
+  if (ing.w) return Math.max(0.25, Math.ceil(q / 250 - 0.05) / 4); // al peso, por cuartos de kilo
+  return Math.max(1, Math.ceil(q / ing.pk - 0.03));
+}
+function buildList(plan = st.plan) {
+  return Object.entries(needOf(plan)).map(([id, q]) => {
+    const ing = INGREDIENTES[id]; const packs = packsFor(ing, q);
+    return { id, ing, q, packs, cost: packs * price(id), used: (q / ing.pk) * price(id) };
   });
-  return items;
 }
 function listTotal(plan = st.plan) {
-  return buildList(plan).filter((it) => !isHave(it.id)).reduce((s, it) => s + it.cost, 0);
+  const need = needOf(plan); let t = 0;
+  for (const [id, q] of Object.entries(need)) if (!isHave(id)) t += packsFor(INGREDIENTES[id], q) * price(id);
+  return t;
 }
+const usedTotal = (plan = st.plan) => buildList(plan).filter((it) => !isHave(it.id)).reduce((a, it) => a + it.used, 0);
 
 // ---------- Filtros ----------
-function allowed(r) {
+function allowed(x, m) {
   const s = st.settings;
-  if (r.t > s.maxTime) return false;
-  if (s.evitar.includes(r.p)) return false;
-  if (s.evitar.includes('carne-todas') && Object.keys(r.i).some((id) => INGREDIENTES[id].m)) return false;
-  for (const id of Object.keys(r.i)) {
-    const a = INGREDIENTES[id].a || [];
-    if (a.some((x) => s.alerg.includes(x))) return false;
-  }
+  if (x.t > s.maxTime) return false;
+  if (x.k === 'prot' && s.evitar.includes(x.p)) return false;
+  if (x.k === 'prot' && m && x.m && !x.m.includes(m)) return false;
+  if (x.k === 'base' && !s.bases.includes(x.id)) return false;
+  if (x.k === 'bebida' && !s.bebidas.includes(x.id)) return false;
+  for (const iid of Object.keys(x.i)) if ((INGREDIENTES[iid].a || []).some((a) => s.alerg.includes(a))) return false;
   return true;
 }
-const candidates = (m) => RECETAS.filter((r) => allowed(r) && (!m || tipos(r).includes(m)));
+const candidates = (k, m) => PARTES.filter((x) => x.k === k && allowed(x, m));
 
 function slots() {
   const s = st.settings; const out = [];
   const ms = Object.keys(COMIDAS).filter((m) => s.comidas.includes(m));
-  for (let d = 0; d < s.days; d++) for (const m of ms) out.push({ d, m });
+  for (let d = 0; d < s.days; d++) for (const m of ms) out.push({ d, m, x: {}, lock: false });
   return out;
 }
 
 // ---------- Generación ----------
-const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-
-function pickFor(idx, plan, pool) {
-  const used = new Set(plan.filter((x, i) => i !== idx && x.r).map((x) => x.r));
-  const near = (k) => plan[k] && plan[k].m === plan[idx].m ? R[plan[k].r] : null;
-  const same = plan.map((x, k) => k).filter((k) => plan[k].m === plan[idx].m);
-  const pos = same.indexOf(idx);
-  const prev = near(same[pos - 1]), next = near(same[pos + 1]);
-  const sameDay = new Set(plan.filter((x, k) => k !== idx && x.d === plan[idx].d && x.r && x.m !== 'desayuno').map((x) => R[x.r].p));
-  const okDay = (r) => plan[idx].m === 'desayuno' || r.p === 'vegetal' || !sameDay.has(r.p);
-  const hist = new Set(st.history);
-  const tiers = [
-    (r) => !used.has(r.id) && !hist.has(r.id) && r.p !== prev?.p && r.p !== next?.p && okDay(r),
-    (r) => !used.has(r.id) && r.p !== prev?.p && r.p !== next?.p && okDay(r),
-    (r) => !used.has(r.id) && okDay(r),
-    (r) => !used.has(r.id),
-    () => true,
-  ];
-  for (const t of tiers) { const c = pool.filter(t); if (c.length) return c[Math.floor(Math.random() * c.length)].id; }
-  return null;
-}
-
-function generate() {
-  const pools = {};
-  for (const m of st.settings.comidas) {
-    pools[m] = shuffle(candidates(m));
-    if (!pools[m].length) { toast(`Ninguna receta de ${COMIDAS[m].toLowerCase()} cumple tus filtros. Quita alguno.`); return; }
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+// Reglas de variedad para una parte; tier más alto = más estricto
+function okVariety(plan, idx, k, id, tier) {
+  const sl = plan[idx]; const x = P[id];
+  const same = (d, m) => plan.find((o) => o.d === d && o.m === m);
+  const prevD = same(sl.d - 1, sl.m), nextD = same(sl.d + 1, sl.m);
+  if (k === 'prot') {
+    const other = plan.filter((o, j) => j !== idx && o.d === sl.d && o.m !== 'desayuno' && o.x.prot).map((o) => P[o.x.prot].p);
+    if (other.includes(x.p)) return false;                           // almuerzo y merienda: distinta proteína
+    if (tier >= 1 && [prevD, nextD].some((o) => o && o.x.prot && P[o.x.prot].p === x.p)) return false;
+    const uses = plan.filter((o, j) => j !== idx && o.x.prot === id).length;
+    if (uses >= 2 || (tier >= 1 && uses)) return false;
+    if (tier >= 2 && st.history.includes(id)) return false;
+    if (['huevo', 'queso'].includes(x.p) && plan.filter((o, j) => j !== idx && o.x.prot && ['huevo', 'queso'].includes(P[o.x.prot].p)).length >= 2) return false;
+    return true;
   }
-  const old = st.plan;
-  if (old.length) st.history = old.map((x) => x.r);
-  const plan = slots().map((s) => {
-    const prev = old.find((o) => o.d === s.d && o.m === s.m && o.lock && R[o.r]);
-    return prev ? { ...prev } : { ...s, r: null, lock: false };
-  });
-  plan.forEach((sl, i) => { if (!sl.r) sl.r = pickFor(i, plan, pools[sl.m]); });
-  st.plan = plan;
-  fit(true);
-  save(); render();
+  if (k === 'carb' || k === 'ens' || k === 'huevo') {
+    if (plan.some((o, j) => j !== idx && o.d === sl.d && o.x[k] === id)) return tier < 1 && k === 'carb' && id === 'c-arroz';
+    if (tier >= 1 && [prevD, nextD].some((o) => o && o.x[k] === id)) return false;
+    return true;
+  }
+  return true; // base y bebida: se pueden repetir
 }
-
-// Cambia los platos más caros por otros más baratos hasta caber en el presupuesto
-function fit(silent) {
-  const budget = st.settings.budget;
-  let guard = 0;
-  while (listTotal() > budget && guard++ < 80) {
-    const used = new Set(st.plan.map((x) => x.r));
-    const order = st.plan.map((sl, i) => ({ i, c: costPP(R[sl.r]) }))
-      .filter((o) => !st.plan[o.i].lock).sort((a, b) => b.c - a.c);
-    let swapped = false;
-    for (const o of order) {
-      const cur = o.c;
-      const cheaper = candidates(st.plan[o.i].m).filter((r) => !used.has(r.id) && costPP(r) < cur * 0.92)
-        .sort((a, b) => costPP(a) - costPP(b)).slice(0, 4);
-      if (cheaper.length) {
-        st.plan[o.i].r = cheaper[Math.floor(Math.random() * cheaper.length)].id;
-        swapped = true; break;
-      }
+function pickPart(plan, idx, k, tier0 = 2) {
+  const sl = plan[idx]; const pool = candidates(k, sl.m);
+  if (!pool.length) return null;
+  const without = { ...sl.x }; delete without[k];
+  const basePlan = plan.map((o, j) => (j === idx ? { ...o, x: without } : o));
+  const base = listTotal(basePlan);
+  for (let tier = tier0; tier >= 0; tier--) {
+    let c = pool.filter((x) => okVariety(plan, idx, k, x.id, tier));
+    if (k === 'carb' && sl.x.prot && P[sl.x.prot].cb && Math.random() < 0.7) {
+      const pref = c.filter((x) => P[sl.x.prot].cb.includes(x.id)); if (pref.length) c = pref;
     }
-    if (!swapped) break;
+    if (!c.length) continue;
+    // costo marginal: reutilizar lo que ya se compra sale casi gratis
+    const scored = c.map((x) => {
+      const p = plan.map((o, j) => (j === idx ? { ...o, x: { ...without, [k]: x.id } } : o));
+      return { id: x.id, d: listTotal(p) - base + partCost(x.id, sl.m) * 0.35 * st.settings.people };
+    }).sort((a, b) => a.d - b.d);
+    const top = scored.slice(0, k === 'prot' ? 4 : 3);
+    return rnd(top).id;
+  }
+  return rnd(pool).id;
+}
+function fillPlan(plan) {
+  // primero las proteínas (lo más caro), luego el resto
+  const order = [];
+  plan.forEach((sl, i) => partsOf(sl.m).forEach((k) => { if (!sl.x[k]) order.push([i, k]); }));
+  const rank = { prot: 0, huevo: 1, carb: 2, ens: 3, base: 4, bebida: 5 };
+  order.sort((a, b) => rank[a[1]] - rank[b[1]] || Math.random() - 0.5);
+  for (const [i, k] of order) plan[i].x[k] = pickPart(plan, i, k);
+}
+function generate() {
+  for (const m of st.settings.comidas) for (const k of partsOf(m)) if (!candidates(k, m).length) { toast(`No hay opciones de ${KINDS[k].toLowerCase()} con tus filtros.`); return; }
+  const old = st.plan;
+  if (old.length) st.history = old.flatMap((o) => (o.x.prot ? [o.x.prot] : []));
+  const plan = slots().map((s) => {
+    const prev = old.find((o) => o.d === s.d && o.m === s.m && o.lock);
+    if (!prev) return s;
+    const x = {}; for (const k of partsOf(s.m)) if (prev.x[k] && P[prev.x[k]]) x[k] = prev.x[k];
+    return { ...s, x, lock: true };
+  });
+  fillPlan(plan);
+  st.plan = plan;
+  fit(true); save(); render();
+}
+// Cambia las partes más caras por otras más baratas hasta caber en el presupuesto
+function fit(silent) {
+  const budget = st.settings.budget; let guard = 0;
+  while (listTotal() > budget && guard++ < 120) {
+    const total = listTotal(); let best = null;
+    for (const tier of [1, 0]) {
+      st.plan.forEach((sl, i) => {
+        if (sl.lock) return;
+        for (const k of Object.keys(sl.x)) for (const x of candidates(k, sl.m)) {
+          if (x.id === sl.x[k] || !okVariety(st.plan, i, k, x.id, tier)) continue;
+          if (k === 'prot' && st.plan.filter((o, j) => j !== i && o.x.prot === x.id).length >= 2) continue; // máx. 2 veces por semana
+          const p = st.plan.map((o, j) => (j === i ? { ...o, x: { ...o.x, [k]: x.id } } : o));
+          const d = listTotal(p) - total;
+          if (d < -0.01 && (!best || d < best.d)) best = { i, k, id: x.id, d };
+        }
+      });
+      if (best) break;
+    }
+    if (!best) break;
+    st.plan[best.i].x[best.k] = best.id;
   }
   if (!silent) { save(); render(); toast(listTotal() <= budget ? 'Listo: tu menú cabe en el presupuesto.' : 'No se pudo bajar más con tus filtros.'); }
 }
 
-const foto = (id, cls = '') => FOTOS[id]
-  ? `<div class="ph ${cls}" style="background-image:url('${FOTOS[id]}')" data-open="${id}"></div>`
-  : `<div class="ph ${cls}" data-open="${id}">🍽</div>`;
+// ---------- Render ----------
+const fotoOf = (x) => (x && x.f && FOTOS[x.f]) || null;
+const foto = (x, cls = '') => fotoOf(x)
+  ? `<div class="ph ${cls}" style="background-image:url('${fotoOf(x)}')" data-open="${x.id}"></div>`
+  : `<div class="ph ${cls}" data-open="${x ? x.id : ''}">${x ? KICON[x.k] : '🍽'}</div>`;
 
-// ---------- Render: menú ----------
 function renderCfgSum() {
-  const s = st.settings;
-  const el = document.getElementById('cfgSum'); if (!el) return;
+  const s = st.settings; const el = document.getElementById('cfgSum'); if (!el) return;
   el.textContent = `${SUPERMERCADOS[s.store].n} · ${money(s.budget)} · ${s.people} ${s.people === 1 ? 'persona' : 'personas'} · ${s.comidas.map((m) => COMIDAS[m]).join(', ')}`;
 }
 function render() {
   renderCfgSum();
-  $('#storeLabel').textContent = 'Precios de ' + SUPERMERCADOS[st.settings.store].n + ' (estimados)';
+  $('#storeLabel').textContent = 'Precios de referencia · ' + SUPERMERCADOS[st.settings.store].n;
   renderSummary(); renderDays(); renderList(); renderRecetas(); renderPrecios();
 }
-
 function renderSummary() {
-  const s = st.settings;
-  const total = listTotal();
-  const plates = st.plan.length * s.people;
-  const over = total > s.budget;
+  const s = st.settings; const total = listTotal(); const used = usedTotal();
+  const plates = st.plan.length * s.people; const over = total > s.budget;
   const delivery = st.plan.reduce((a, sl) => a + DELIVERY[sl.m], 0) * s.people;
   $('#summary').innerHTML = `
-    <div><div class="k">Lista de compras</div><div class="v ${st.plan.length ? (over ? 'bad' : 'ok') : ''}">${money(total)}</div></div>
+    <div><div class="k">Compras</div><div class="v ${st.plan.length ? (over ? 'bad' : 'ok') : ''}">${money(total)}</div></div>
     <div><div class="k">Presupuesto</div><div class="v">${money(s.budget)}</div></div>
-    <div><div class="k">Por persona y plato</div><div class="v">${plates ? money(total / plates) : '—'}</div></div>
-    <div><div class="k">Ahorro vs. delivery</div><div class="v ok">${plates ? money(Math.max(0, delivery - total)) : '—'}</div></div>`;
+    <div><div class="k">Por persona y comida</div><div class="v">${plates ? money(used / plates) : '—'}</div></div>
+    <div><div class="k">Te sobra en casa</div><div class="v">${plates ? money(Math.max(0, total - used)) : '—'}</div></div>`;
   const pct = s.budget ? Math.min(100, (total / s.budget) * 100) : 0;
   $('#bar').classList.toggle('over', over);
   $('#bar i').style.width = (st.plan.length ? pct : 0) + '%';
   const nt = $('#notice');
   if (!st.plan.length) nt.innerHTML = '';
-  else if (over) nt.innerHTML = `<div class="notice warn">Te pasas por ${money(total - s.budget)}. Pulsa <b>Ajustar al presupuesto</b>, cambia platos a mano o marca en la lista lo que ya tienes.</div>`;
-  else nt.innerHTML = `<div class="notice">Te sobran ${money(s.budget - total)}. ${plates} platos en total (${s.people} ${s.people === 1 ? 'persona' : 'personas'}). Pidiendo a domicilio serían unos ${money(delivery)}.</div>`;
+  else if (over) nt.innerHTML = `<div class="notice warn">Te pasas por ${money(total - s.budget)}. Pulsa <b>Ajustar al presupuesto</b>, cambia partes a mano o marca en la lista lo que ya tienes.</div>`;
+  else nt.innerHTML = `<div class="notice">Esta semana te comes ${money(used)} de comida; compras ${money(total)} porque los productos vienen en paquete (lo que sobra —arroz, huevos, aceite…— queda para la otra semana). Comprando afuera serían unos ${money(delivery)}.</div>`;
 }
-
 function renderDays() {
   const el = $('#daysList');
   if (!st.plan.length) {
-    el.innerHTML = `<div class="card empty"><div class="big">🍲</div><p><b>Elige tu súper, tu presupuesto y pulsa “Crear mi menú”.</b></p><p>Te armo la semana con recetas que caben en lo que quieres gastar.</p></div>`;
+    el.innerHTML = `<div class="card empty"><div class="big">🍳🍗🥗</div><p><b>Elige tu súper, tu presupuesto y pulsa “Crear mi menú”.</b></p><p>Desayuno con huevos, almuerzo con proteína + carbohidrato + ensalada y merienda ligera.</p></div>`;
     return;
   }
   const byDay = {};
   st.plan.forEach((sl, i) => { (byDay[sl.d] ||= []).push({ ...sl, i }); });
   el.innerHTML = Object.keys(byDay).map((d) => `
-    <div class="card day">
-      <div><div class="dn">${DIAS[d]}</div></div>
-      <div>${byDay[d].map((sl) => mealHTML(sl)).join('')}</div>
-    </div>`).join('');
+    <div class="card day"><div><div class="dn">${DIAS[d]}</div></div>
+      <div>${byDay[d].map(mealHTML).join('')}</div></div>`).join('');
 }
-
 function mealHTML(sl) {
-  const r = R[sl.r];
-  const showMeal = st.settings.comidas.length > 1;
+  const ks = partsOf(sl.m).filter((k) => sl.x[k]);
+  const main = P[sl.x[ks[0]]];
   return `<div class="meal">
-    <div class="info">${foto(r.id)}<div>
-      ${showMeal ? `<div class="ml">${COMIDAS[sl.m]}</div>` : ''}
-      <div class="t" data-open="${r.id}">${r.n}</div>
-      <div class="meta"><span class="price">${money(costPP(r))} / persona</span><span>⏱ ${r.t} min</span><span class="tag">${PROTEINAS[r.p]}</span></div>
+    <div class="info">${foto(P[sl.x.prot] || main)}<div style="min-width:0">
+      <div class="ml">${COMIDAS[sl.m]} · <span class="price">${money(plateCost(sl))} / persona</span></div>
+      ${ks.map((k) => `<div class="part"><span class="pi">${KICON[k]}</span><span class="t" data-open="${sl.x[k]}">${P[sl.x[k]].n}</span><button class="sw" data-swap="${sl.i}" data-k="${k}" title="Cambiar">↻</button></div>`).join('')}
     </div></div>
-    <div class="acts">
-      <button class="btn sm" data-swap="${sl.i}">Cambiar</button>
-      <button class="btn sm lock ${sl.lock ? 'on' : ''}" data-lock="${sl.i}" title="Fijar: no cambia al regenerar ni al ajustar">${sl.lock ? 'Fijado' : 'Fijar'}</button>
-    </div>
+    <div class="acts"><button class="btn sm lock ${sl.lock ? 'on' : ''}" data-lock="${sl.i}" title="Fijar: no cambia al regenerar ni al ajustar">${sl.lock ? 'Fijado' : 'Fijar'}</button></div>
   </div>`;
 }
-
-// ---------- Render: lista ----------
 function renderList() {
   const el = $('#listCard');
   if (!st.plan.length) { el.innerHTML = `<div class="empty">Primero crea tu menú.</div>`; return; }
@@ -1041,9 +782,9 @@ function renderList() {
   }).join('')}</div>
   <div class="listtotal"><span>Total a comprar · ${SUPERMERCADOS[st.settings.store].n}</span><span>${money(total)}</span></div>`;
 }
-
+function kg(n) { const w = Math.floor(n), r = n - w; const q = r > 0.7 ? '¾' : r > 0.4 ? '½' : r > 0.1 ? '¼' : ''; return `${w || ''}${w && q ? ' ' : ''}${q} kg`.trim(); }
 function fmtPacks(ing, n) {
-  if (ing.pl === 'lb') return `${n} lb`;
+  if (ing.w) return kg(n);
   if (ing.pl === 'u') return `${n} u`;
   if (ing.pl === 'atado') return `${n} ${n === 1 ? 'atado' : 'atados'}`;
   return `${n} × ${ing.pl}`;
@@ -1051,13 +792,12 @@ function fmtPacks(ing, n) {
 function fmtNeed(ing, q) {
   if (ing.u === 'g') return q >= 1000 ? `${(q / 1000).toFixed(1).replace('.0', '')} kg` : `${Math.round(q)} g`;
   if (ing.u === 'ml') return q >= 1000 ? `${(q / 1000).toFixed(1).replace('.0', '')} litros` : `${Math.round(q)} ml`;
-  return ing.ru === 'u' ? `${qtyU(q, 'u')} u`.replace('un poco u', 'un poco') : qtyU(q, ing.ru);
+  if (ing.ru === 'u') return qtyU(q, 'u') === 'un poco' ? 'un poco' : `${qtyU(q, 'u')} u`;
+  return qtyU(q, ing.ru);
 }
-
-// ---------- Recetas ----------
 function qtyU(n, ru) { return n < 0.2 ? 'un poco' : `${frac(n)} ${unitName(ru, n)}`.trim(); }
 function frac(n) {
-    const w = Math.floor(n); const r = n - w;
+  const w = Math.floor(n); const r = n - w;
   const q = r < 0.125 ? '' : r < 0.375 ? '¼' : r < 0.625 ? '½' : r < 0.875 ? '¾' : '';
   const ww = r >= 0.875 ? w + 1 : w;
   return (ww ? ww + (q ? ' ' : '') : '') + q || '¼';
@@ -1065,137 +805,128 @@ function frac(n) {
 function unitName(ru, n) {
   if (!ru || ru === 'u') return '';
   const pl = n > 1.1;
-  return pl ? (ru === 'cda' ? 'cdas' : ru === 'cdta' ? 'cdtas' : ru + 's') : ru;
+  return pl ? (ru === 'cda' ? 'cdas' : ru === 'cdta' ? 'cdtas' : ru === 'porción' ? 'porciones' : ru + 's') : ru;
 }
 function fmtRecipeQty(ing, q) {
   if (ing.ru === 'gusto') return 'al gusto';
   if (ing.rf) return qtyU(q / ing.rf, ing.ru);
   if (ing.u === 'g' || ing.u === 'ml') {
-    const unit = ing.u === 'g' ? 'g' : 'ml';
-    if (q >= 1000) return `${(q / 1000).toFixed(1).replace('.0', '')} ${ing.u === 'g' ? 'kg' : 'litros'}`;
+    const unit = ing.u;
+    if (q >= 1000) return `${(q / 1000).toFixed(1).replace('.0', '')} ${unit === 'g' ? 'kg' : 'litros'}`;
     return `${q < 50 ? Math.round(q / 5) * 5 || Math.round(q) : Math.round(q / 10) * 10} ${unit}`;
   }
   return qtyU(q, ing.ru);
 }
-
 function openRecipe(id) {
-  const r = R[id]; const n = st.settings.people;
-  const opts = st.plan.map((sl, i) => `<option value="${i}">${DIAS[sl.d]}${st.settings.comidas.length > 1 ? ' · ' + COMIDAS[sl.m] : ''} (hoy: ${R[sl.r].n})</option>`).join('');
-  const bad = !allowed(r);
-  openModal(`${FOTOS[r.id] ? `<div class="ph hero" style="background-image:url('${FOTOS[r.id]}')"></div>` : ''}
-    <div class="hd"><div><h2>${r.n}</h2>
-      <div class="meta"><span class="price">${money(costPP(r))} / persona</span><span>⏱ ${r.t} min</span><span class="tag">${PROTEINAS[r.p]}</span>${alergTags(r)}</div></div>
+  const x = P[id]; if (!x) return; const n = st.settings.people;
+  const bad = !allowed(x);
+  openModal(`${fotoOf(x) ? `<div class="ph hero" style="background-image:url('${fotoOf(x)}')"></div>` : ''}
+    <div class="hd"><div><h2>${x.n}</h2>
+      <div class="meta"><span class="tag">${KINDS[x.k]}</span><span class="price">${money(partCost(x.id))} / persona</span>${x.t ? `<span>⏱ ${x.t} min</span>` : ''}${x.p ? `<span class="tag">${PROTEINAS[x.p]}</span>` : ''}${alergTags(x)}</div></div>
       <button class="x" data-close>×</button></div>
     <div class="bd">
-      ${bad ? `<div class="notice warn" style="margin:0 0 12px">No cumple tus filtros actuales (proteína, alérgenos o tiempo).</div>` : ''}
+      ${bad ? `<div class="notice warn" style="margin:0 0 12px">No cumple tus filtros actuales.</div>` : ''}
       <h3 style="margin-top:0">Ingredientes para ${n} ${n === 1 ? 'persona' : 'personas'}</h3>
-      ${Object.entries(r.i).map(([iid, q]) => `<div class="ing"><span>${INGREDIENTES[iid].n}</span><span>${fmtRecipeQty(INGREDIENTES[iid], q * n)}</span></div>`).join('')}
+      ${Object.entries(x.i).map(([iid, q]) => `<div class="ing"><span>${INGREDIENTES[iid].n}</span><span>${fmtRecipeQty(INGREDIENTES[iid], q * n)}</span></div>`).join('')}
       <h3>Preparación</h3>
-      <ol class="steps">${r.s.map((x) => `<li>${x}</li>`).join('')}</ol>
-      ${st.plan.length ? `<h3>Poner en el menú</h3><div class="toolbar" style="margin:0"><select id="putSlot" style="max-width:340px">${opts}</select><button class="btn primary sm" data-put="${r.id}">Poner</button></div>` : ''}
+      <ol class="steps">${x.s.map((t) => `<li>${t}</li>`).join('')}</ol>
+      ${x.cb ? `<p class="sub">Va bien con: ${x.cb.map((c) => P[c].n.toLowerCase()).join(', ')}.</p>` : ''}
     </div>`);
 }
-function alergTags(r) {
-  const a = new Set(Object.keys(r.i).flatMap((id) => INGREDIENTES[id].a || []));
-  return [...a].map((x) => `<span class="tag">${ALERGENOS[x]}</span>`).join('');
+function alergTags(x) {
+  const a = new Set(Object.keys(x.i).flatMap((id) => INGREDIENTES[id].a || []));
+  return [...a].map((t) => `<span class="tag">${ALERGENOS[t]}</span>`).join('');
 }
-
-function openSwap(i) {
-  const sl = st.plan[i]; const cur = R[sl.r]; const curC = costPP(cur);
-  const used = new Set(st.plan.map((x) => x.r));
-  const base = listTotal();
-  const alts = candidates(sl.m).filter((r) => !used.has(r.id)).map((r) => {
-    const p = st.plan.map((x, j) => (j === i ? { ...x, r: r.id } : x));
-    return { r, c: costPP(r), d: listTotal(p) - base };
+function openSwap(i, k) {
+  const sl = st.plan[i]; const cur = P[sl.x[k]]; const base = listTotal();
+  const alts = candidates(k, sl.m).filter((x) => x.id !== cur.id).map((x) => {
+    const p = st.plan.map((o, j) => (j === i ? { ...o, x: { ...o.x, [k]: x.id } } : o));
+    return { x, d: listTotal(p) - base };
   }).sort((a, b) => a.d - b.d);
   openModal(`
-    <div class="hd"><div><h2>Cambiar ${DIAS[sl.d]}${st.settings.comidas.length > 1 ? ' · ' + COMIDAS[sl.m] : ''}</h2>
-      <div class="sub">Ahora: ${cur.n} · ${money(curC)} / persona. La diferencia es sobre el total de la lista.</div></div>
+    <div class="hd"><div><h2>Cambiar ${KINDS[k].toLowerCase()} · ${DIAS[sl.d]}, ${COMIDAS[sl.m].toLowerCase()}</h2>
+      <div class="sub">Ahora: ${cur.n}. La diferencia es sobre el total de tu compra.</div></div>
       <button class="x" data-close>×</button></div>
-    <div class="bd">
-      <input type="text" id="swapQ" placeholder="Buscar…" style="margin-bottom:12px">
-      <div id="swapList">${alts.map((a) => `
-        <div class="alt" data-pick="${a.r.id}" data-slot="${i}" data-name="${a.r.n.toLowerCase()}">
-          <div><div style="font-weight:700">${a.r.n}</div><div class="meta"><span>${money(a.c)} / persona</span><span>⏱ ${a.r.t} min</span><span class="tag">${PROTEINAS[a.r.p]}</span></div></div>
-          <div class="delta ${a.d <= 0 ? 'down' : 'up'}">${a.d <= 0 ? '−' : '+'}${money(Math.abs(a.d))}</div>
-        </div>`).join('') || '<div class="empty">No hay otras recetas con tus filtros.</div>'}</div>
-    </div>`);
-  $('#swapQ').addEventListener('input', (e) => {
-    const q = e.target.value.toLowerCase();
-    document.querySelectorAll('#swapList .alt').forEach((x) => x.classList.toggle('hidden', !x.dataset.name.includes(q)));
-  });
+    <div class="bd"><div id="swapList">${alts.map((a) => `
+        <div class="alt" data-pick="${a.x.id}" data-slot="${i}" data-k="${k}">
+          <div><div style="font-weight:700">${a.x.n}</div><div class="meta"><span>${money(partCost(a.x.id, sl.m))} / persona</span>${a.x.t ? `<span>⏱ ${a.x.t} min</span>` : ''}${a.x.p ? `<span class="tag">${PROTEINAS[a.x.p]}</span>` : ''}</div></div>
+          <div class="delta ${a.d <= 0.005 ? 'down' : 'up'}">${Math.abs(a.d) < 0.005 ? '$0.00' : (a.d < 0 ? '−' : '+') + money(Math.abs(a.d))}</div>
+        </div>`).join('') || '<div class="empty">No hay otras opciones con tus filtros.</div>'}</div></div>`);
 }
-
 function renderRecetas() {
-  const q = ($('#rq').value || '').toLowerCase();
-  const p = $('#rp').value;
-  const list = RECETAS.filter((r) => (!p || r.p === p) &&
-    (!q || r.n.toLowerCase().includes(q) || Object.keys(r.i).some((id) => INGREDIENTES[id].n.toLowerCase().includes(q))))
-    .sort((a, b) => costPP(a) - costPP(b));
-  $('#rcount').textContent = `${list.length} recetas · ordenadas de más barata a más cara`;
-  $('#rgrid').innerHTML = list.map((r) => `
-    <div class="card rcard" data-open="${r.id}">${foto(r.id)}<div class="rb">
-      <div class="t">${r.n}</div>
-      <div class="meta"><span class="price">${money(costPP(r))} / persona</span><span>⏱ ${r.t} min</span><span class="tag">${PROTEINAS[r.p]}</span>${tipos(r).includes('desayuno') ? '<span class="tag">Desayuno</span>' : ''}</div>
-    </div></div>`).join('');
+  const q = ($('#rq').value || '').toLowerCase(); const k = $('#rp').value;
+  const list = PARTES.filter((x) => (!k || x.k === k) &&
+    (!q || x.n.toLowerCase().includes(q) || Object.keys(x.i).some((id) => INGREDIENTES[id].n.toLowerCase().includes(q))));
+  $('#rcount').textContent = `${list.length} preparaciones ecuatorianas`;
+  $('#rgrid').innerHTML = Object.keys(KINDS).map((kk) => {
+    const its = list.filter((x) => x.k === kk).sort((a, b) => partCost(a.id) - partCost(b.id));
+    if (!its.length) return '';
+    return `<h3 style="grid-column:1/-1">${KICON[kk]} ${KINDS[kk]}</h3>` + its.map((x) => `
+      <div class="card rcard" data-open="${x.id}">${foto(x)}<div class="rb">
+        <div class="t">${x.n}</div>
+        <div class="meta"><span class="price">${money(partCost(x.id))} / persona</span>${x.t ? `<span>⏱ ${x.t} min</span>` : ''}${x.p ? `<span class="tag">${PROTEINAS[x.p]}</span>` : ''}</div>
+      </div></div>`).join('');
+  }).join('');
 }
-
-// ---------- Precios ----------
 function renderPrecios() {
-  const q = ($('#pq').value || '').toLowerCase();
-  const o = st.prices[st.settings.store] || {};
+  const q = ($('#pq').value || '').toLowerCase(); const o = st.prices[st.settings.store] || {};
   const rows = Object.entries(INGREDIENTES).filter(([, i]) => !q || i.n.toLowerCase().includes(q))
     .sort((a, b) => SECCIONES.indexOf(a[1].s) - SECCIONES.indexOf(b[1].s) || a[1].n.localeCompare(b[1].n));
-  $('#ptable').innerHTML = `<tr><th>Ingrediente</th><th>Sección</th><th>Se vende por</th><th>Precio ${SUPERMERCADOS[st.settings.store].n}</th></tr>` +
-    rows.map(([id, i]) => `<tr><td>${i.n}</td><td class="sub">${i.s}</td><td>${i.pl}</td>
+  $('#ptable').innerHTML = `<tr><th>Ingrediente</th><th>Se vende por</th><th>Precio ${SUPERMERCADOS[st.settings.store].n}</th></tr>` +
+    rows.map(([id, i]) => `<tr><td>${i.n}<div class="sub">${i.s}</div></td><td>${i.w ? 'kilo (al peso)' : i.pl}</td>
       <td class="${o[id] != null ? 'mod' : ''}">$ <input type="number" step="0.01" min="0" data-price="${id}" value="${price(id).toFixed(2)}"></td></tr>`).join('');
 }
-
-// ---------- Modal / toast ----------
 function openModal(html) { $('#modal').innerHTML = html; $('#modalBg').classList.add('open'); }
 function closeModal() { $('#modalBg').classList.remove('open'); }
 let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
-
-// ---------- Texto de la lista ----------
 function listText() {
   const items = buildList().filter((it) => !isHave(it.id));
   let out = `🛒 Lista de compras · ${SUPERMERCADOS[st.settings.store].n}\n`;
   for (const sec of SECCIONES) {
-    const its = items.filter((it) => it.ing.s === sec);
-    if (!its.length) continue;
+    const its = items.filter((it) => it.ing.s === sec); if (!its.length) continue;
     out += `\n${sec.toUpperCase()}\n` + its.map((it) => `• ${it.ing.n} — ${fmtPacks(it.ing, it.packs)} (${money(it.cost)})`).join('\n') + '\n';
   }
-  out += `\nTOTAL: ${money(items.reduce((s, it) => s + it.cost, 0))}\n\n🍽 Menú:\n` +
-    st.plan.map((sl) => `${DIAS[sl.d]}${st.settings.comidas.length > 1 ? ' (' + COMIDAS[sl.m] + ')' : ''}: ${R[sl.r].n}`).join('\n');
+  out += `\nTOTAL: ${money(items.reduce((s, it) => s + it.cost, 0))}\n\n🍽 Menú:\n`;
+  let lastD = -1;
+  for (const sl of st.plan) {
+    if (sl.d !== lastD) { out += `\n${DIAS[sl.d].toUpperCase()}\n`; lastD = sl.d; }
+    out += `${COMIDAS[sl.m]}: ${partsOf(sl.m).filter((k) => sl.x[k]).map((k) => P[sl.x[k]].n).join(' + ')}\n`;
+  }
   return out;
 }
 
-// ---------- Inicialización y eventos ----------
+// ---------- Formulario ----------
+const chip = (k, v, on, pos) => `<label class="chip ${pos ? 'pos' : ''} ${on ? 'on' : ''}"><input type="checkbox" value="${k}" ${on ? 'checked' : ''}>${v}</label>`;
 function initForm() {
   const s = st.settings;
   $('#store').innerHTML = Object.entries(SUPERMERCADOS).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('');
   $('#store').value = s.store; $('#budget').value = s.budget; $('#people').value = s.people;
   $('#days').value = s.days; $('#maxTime').value = s.maxTime;
-  const ev = { ...PROTEINAS }; delete ev.vegetal; delete ev.huevo; ev['carne-todas'] = 'Soy vegetariano';
-  $('#evitar').innerHTML = Object.entries(ev).map(([k, v]) => `<label class="chip ${s.evitar.includes(k) ? 'on' : ''}"><input type="checkbox" value="${k}" ${s.evitar.includes(k) ? 'checked' : ''}>${v}</label>`).join('');
-  $('#alerg').innerHTML = Object.entries(ALERGENOS).map(([k, v]) => `<label class="chip ${s.alerg.includes(k) ? 'on' : ''}"><input type="checkbox" value="${k}" ${s.alerg.includes(k) ? 'checked' : ''}>${v}</label>`).join('');
-  $('#comidas').innerHTML = Object.entries(COMIDAS).map(([k, v]) => `<label class="chip pos ${s.comidas.includes(k) ? 'on' : ''}"><input type="checkbox" value="${k}" ${s.comidas.includes(k) ? 'checked' : ''}>${v}</label>`).join('');
-  $('#rp').innerHTML = '<option value="">Todas las proteínas</option>' + Object.entries(PROTEINAS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('#comidas').innerHTML = Object.entries(COMIDAS).map(([k, v]) => chip(k, v, s.comidas.includes(k), 1)).join('');
+  $('#mcarb').innerHTML = chip('mcarb', 'Merienda con algo de carbohidrato', s.mcarb, 1);
+  $('#bases').innerHTML = PARTES.filter((x) => x.k === 'base').map((x) => chip(x.id, x.n, s.bases.includes(x.id), 1)).join('');
+  $('#bebidas').innerHTML = PARTES.filter((x) => x.k === 'bebida').map((x) => chip(x.id, x.n, s.bebidas.includes(x.id), 1)).join('');
+  const ev = { pollo: 'Pollo', res: 'Res', cerdo: 'Cerdo', pescado: 'Pescado' };
+  $('#evitar').innerHTML = Object.entries(ev).map(([k, v]) => chip(k, v, s.evitar.includes(k))).join('');
+  $('#alerg').innerHTML = Object.entries(ALERGENOS).map(([k, v]) => chip(k, v, s.alerg.includes(k))).join('');
+  $('#rp').innerHTML = '<option value="">Todo</option>' + Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 }
-
+const checked = (sel) => [...document.querySelectorAll(sel + ' input:checked')].map((x) => x.value);
 function readForm() {
   const s = st.settings;
   s.store = $('#store').value;
   s.budget = Math.max(1, parseFloat($('#budget').value) || 0);
   s.people = Math.min(12, Math.max(1, parseInt($('#people').value, 10) || 1));
   s.maxTime = parseInt($('#maxTime').value, 10);
-  s.evitar = [...document.querySelectorAll('#evitar input:checked')].map((x) => x.value);
-  s.alerg = [...document.querySelectorAll('#alerg input:checked')].map((x) => x.value);
+  s.evitar = checked('#evitar'); s.alerg = checked('#alerg');
+  const bases = checked('#bases'), bebidas = checked('#bebidas');
+  s.bases = bases.length ? bases : ['b-molde']; s.bebidas = bebidas.length ? bebidas : ['d-te'];
+  const mcarb = checked('#mcarb').length > 0;
   const days = parseInt($('#days').value, 10);
-  let comidas = [...document.querySelectorAll('#comidas input:checked')].map((x) => x.value);
-  if (!comidas.length) { comidas = ['cena']; document.querySelector('#comidas input[value=cena]').checked = true; document.querySelector('#comidas input[value=cena]').parentElement.classList.add('on'); toast('Elige al menos una comida.'); }
-  const shapeChanged = days !== s.days || comidas.join() !== s.comidas.join();
-  s.days = days; s.comidas = comidas;
+  let comidas = checked('#comidas');
+  if (!comidas.length) { comidas = ['almuerzo']; toast('Elige al menos una comida.'); initForm(); }
+  const shapeChanged = days !== s.days || comidas.join() !== s.comidas.join() || mcarb !== s.mcarb;
+  s.days = days; s.comidas = comidas; s.mcarb = mcarb;
   return shapeChanged;
 }
 
@@ -1213,9 +944,8 @@ document.addEventListener('change', (e) => {
     if (!isNaN(v) && v >= 0) { (st.prices[st.settings.store] ||= {})[t.dataset.price] = round2(v); save(); render(); toast('Precio guardado'); }
   }
 });
-
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-open],[data-swap],[data-lock],[data-pick],[data-put],[data-close],[data-tab]');
+  const t = e.target.closest('[data-open],[data-swap],[data-lock],[data-pick],[data-close],[data-tab]');
   if (!t) { if (e.target === $('#modalBg')) closeModal(); return; }
   if (t.dataset.tab) {
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === t));
@@ -1223,10 +953,9 @@ document.addEventListener('click', (e) => {
     window.scrollTo(0, 0);
   }
   if (t.dataset.open) openRecipe(t.dataset.open);
-  if (t.dataset.swap) openSwap(+t.dataset.swap);
+  if (t.dataset.swap) openSwap(+t.dataset.swap, t.dataset.k);
   if (t.dataset.lock) { const sl = st.plan[+t.dataset.lock]; sl.lock = !sl.lock; save(); render(); }
-  if (t.dataset.pick) { st.plan[+t.dataset.slot].r = t.dataset.pick; save(); closeModal(); render(); toast('Plato cambiado. La lista ya se actualizó.'); }
-  if (t.dataset.put) { const i = +$('#putSlot').value; st.plan[i].r = t.dataset.put; st.plan[i].lock = true; save(); closeModal(); render(); toast('Puesto en el menú y fijado.'); }
+  if (t.dataset.pick) { st.plan[+t.dataset.slot].x[t.dataset.k] = t.dataset.pick; save(); closeModal(); render(); toast('Cambiado. La lista ya se actualizó.'); }
   if (t.dataset.close != null) closeModal();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
@@ -1236,13 +965,10 @@ $('#fit').addEventListener('click', () => { if (!st.plan.length) return generate
 $('#rq').addEventListener('input', renderRecetas);
 $('#rp').addEventListener('change', renderRecetas);
 $('#pq').addEventListener('input', renderPrecios);
-$('#resetHave').addEventListener('click', () => {
-  st.have = Object.fromEntries(Object.keys(INGREDIENTES).map((id) => [id, false])); save(); render();
-});
+$('#resetHave').addEventListener('click', () => { st.have = Object.fromEntries(Object.keys(INGREDIENTES).map((id) => [id, false])); save(); render(); });
 $('#resetPrices').addEventListener('click', () => { delete st.prices[st.settings.store]; save(); render(); toast('Precios restablecidos'); });
 $('#copyList').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText(listText()); toast('Lista copiada: pégala en WhatsApp o Notas.'); }
-  catch { toast('No se pudo copiar.'); }
+  try { await navigator.clipboard.writeText(listText()); toast('Lista copiada: pégala en WhatsApp o Notas.'); } catch { toast('No se pudo copiar.'); }
 });
 $('#shareList').addEventListener('click', async () => {
   if (navigator.share) { try { await navigator.share({ title: 'Lista de compras', text: listText() }); } catch { /* cancelado */ } }
@@ -1253,7 +979,7 @@ initForm();
 if (st.plan.length && window.innerWidth <= 640) $('#cfg').open = false;
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
-
 </script>
+
 </body>
 </html>
