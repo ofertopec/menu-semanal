@@ -1,0 +1,4 @@
+candidatas/
+*.py
+elecciones.json
+.DS_Store

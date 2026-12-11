@@ -1,0 +1,1259 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Menú">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>Menú Semanal</title>
+<style>
+  :root {
+    --bg: #f6f4ef; --card: #ffffff; --ink: #1f2421; --muted: #6b716d; --line: #e4e1d9;
+    --accent: #2f7d4f; --accent-soft: #e5f2ea; --warn: #b5541c; --warn-soft: #fbeee4;
+    --radius: 14px; --shadow: 0 6px 24px rgba(31,36,33,.07);
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+         background: var(--bg); color: var(--ink); font-size: 15px; line-height: 1.45; }
+  header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; padding-top: env(safe-area-inset-top); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0 8px; }
+  .brand { font-weight: 800; font-size: 20px; letter-spacing: -.02em; }
+  .brand span { color: var(--accent); }
+  nav { display: flex; gap: 4px; overflow-x: auto; }
+  nav button { background: none; border: 0; padding: 10px 14px; font: inherit; font-weight: 600; color: var(--muted);
+               border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap; }
+  nav button.on { color: var(--ink); border-bottom-color: var(--accent); }
+  main { padding: 22px 0 60px; }
+  .grid { display: grid; grid-template-columns: 300px 1fr; gap: 22px; align-items: start; }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); }
+  .pad { padding: 18px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  h3 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 18px 0 8px; }
+  label.f { display: block; font-size: 13px; font-weight: 600; color: var(--muted); margin: 12px 0 5px; }
+  input[type=number], input[type=text], select { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px;
+               font: inherit; background: #fff; color: var(--ink); }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { display: inline-flex; align-items: center; gap: 5px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 999px;
+          font-size: 13px; cursor: pointer; user-select: none; background: #fff; }
+  .chip input { display: none; }
+  .chip.on { background: var(--warn-soft); border-color: #ecc7ae; color: var(--warn); }
+  .chip.pos.on { background: var(--accent-soft); border-color: #b9dcc6; color: var(--accent); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border-radius: 10px;
+         border: 1px solid var(--line); background: #fff; font: inherit; font-weight: 600; cursor: pointer; color: var(--ink); }
+  .btn:hover { border-color: #cfcabe; }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .btn.primary:hover { filter: brightness(1.06); }
+  .btn.sm { padding: 6px 10px; font-size: 13px; border-radius: 8px; }
+  .btn.block { width: 100%; margin-top: 16px; }
+  .summary { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); }
+  @media (max-width: 640px) { .summary { grid-template-columns: repeat(2, 1fr); } }
+  #summary { scroll-margin-top: calc(64px + env(safe-area-inset-top)); }
+  .summary > div { background: var(--card); padding: 14px 16px; }
+  .summary .k { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .05em; }
+  .summary .v { font-size: 22px; font-weight: 800; margin-top: 2px; letter-spacing: -.02em; }
+  .summary .v.ok { color: var(--accent); } .summary .v.bad { color: var(--warn); }
+  .bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; margin: 14px 0 4px; }
+  .bar > i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+  .bar.over > i { background: var(--warn); }
+  .notice { margin-top: 12px; padding: 10px 14px; border-radius: 10px; font-size: 14px; background: var(--accent-soft); color: #1d5a37; }
+  .notice.warn { background: var(--warn-soft); color: #8a3e12; }
+  .days { display: grid; gap: 12px; margin-top: 18px; }
+  .day { display: grid; grid-template-columns: 92px 1fr; gap: 14px; padding: 14px 16px; align-items: center; }
+  .day .dn { font-weight: 800; }
+  .day .ml { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .meal { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .meal + .meal { border-top: 1px dashed var(--line); padding-top: 10px; margin-top: 10px; }
+  .meal .t { font-weight: 700; font-size: 16px; cursor: pointer; }
+  .meal .t:hover { text-decoration: underline; }
+  .meta { font-size: 13px; color: var(--muted); display: flex; gap: 10px; flex-wrap: wrap; margin-top: 2px; }
+  .tag { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 99px; background: #f0eee8; color: var(--muted); }
+  .price { font-weight: 800; color: var(--accent); }
+  .acts { display: flex; gap: 6px; }
+  .btn.lock.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .empty { text-align: center; padding: 50px 20px; color: var(--muted); }
+  .empty .big { font-size: 40px; }
+  .sec { margin-bottom: 18px; }
+  .item { display: grid; grid-template-columns: 26px 1fr auto auto; gap: 10px; align-items: center; padding: 9px 4px; border-bottom: 1px solid var(--line); }
+  .item:last-child { border-bottom: 0; }
+  .item input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .item.have .nm { text-decoration: line-through; color: var(--muted); }
+  .item .q { font-size: 13px; color: var(--muted); }
+  .item .pp { font-weight: 700; min-width: 58px; text-align: right; }
+  .item.have .pp { color: var(--muted); font-weight: 400; }
+  .sub { font-size: 12px; color: var(--muted); }
+  .listtotal { display: flex; justify-content: space-between; align-items: center; font-size: 18px; font-weight: 800; padding: 14px 18px; border-top: 1px solid var(--line); }
+  .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .toolbar input[type=text] { max-width: 280px; }
+  .rgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+  .rcard { padding: 14px 16px; cursor: pointer; }
+  .rcard:hover { border-color: #cfcabe; }
+  .rcard .t { font-weight: 700; margin-bottom: 4px; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); font-size: 14px; }
+  th { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  td input { width: 90px; padding: 6px 8px; } td:last-child { white-space: nowrap; }
+  td.mod input { border-color: var(--accent); background: var(--accent-soft); }
+  .modal-bg { position: fixed; inset: 0; background: rgba(20,24,22,.45); display: none; align-items: flex-start; justify-content: center; z-index: 20; padding: 40px 16px; overflow-y: auto; }
+  .modal-bg.open { display: flex; }
+  .modal { width: 100%; max-width: 620px; background: var(--card); border-radius: var(--radius); box-shadow: 0 20px 60px rgba(0,0,0,.2); }
+  .modal .hd { display: flex; justify-content: space-between; align-items: start; gap: 12px; padding: 18px 20px; border-bottom: 1px solid var(--line); }
+  .modal .hd h2 { margin: 0; font-size: 19px; }
+  .modal .bd { padding: 18px 20px; }
+  .x { background: none; border: 0; font-size: 24px; line-height: 1; cursor: pointer; color: var(--muted); }
+  .ing { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  ol.steps { padding-left: 20px; } ol.steps li { margin-bottom: 8px; }
+  .alt { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; margin-bottom: 8px; cursor: pointer; }
+  .alt:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .delta { font-size: 13px; font-weight: 700; }
+  .delta.down { color: var(--accent); } .delta.up { color: var(--warn); }
+  .ph { background: #ece8de center/cover no-repeat; border-radius: 12px; flex: none; display: flex; align-items: center; justify-content: center; font-size: 26px; color: #b9b3a5; }
+  .meal .ph { width: 84px; height: 64px; cursor: pointer; }
+  .meal .info { display: flex; gap: 14px; align-items: center; min-width: 0; }
+  .rcard { padding: 0; overflow: hidden; }
+  .rcard .ph { width: 100%; height: 150px; border-radius: 0; }
+  .rcard .rb { padding: 12px 14px 14px; }
+  .modal .hero { width: 100%; height: 260px; border-radius: var(--radius) var(--radius) 0 0; }
+  @media (max-width: 520px) { .meal .ph { width: 64px; height: 52px; } .modal .hero { height: 200px; } }
+  nav button i { font-style: normal; display: none; }
+  nav button b { font-weight: inherit; }
+  details summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  details summary::-webkit-details-marker { display: none; }
+  details summary h2 { margin: 0; }
+  details[open] summary { margin-bottom: 4px; }
+  details:not([open]) summary::after { content: 'Editar ›'; color: var(--accent); font-weight: 700; font-size: 14px; }
+  details[open] #cfgSum { display: none; }
+  @media (max-width: 640px) {
+    body { font-size: 16px; -webkit-tap-highlight-color: transparent; }
+    input, select { font-size: 16px !important; }
+    .wrap { padding: 0 14px; }
+    .top { padding: 10px 0; }
+    #storeLabel { font-size: 12px; }
+    nav { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; background: rgba(255,255,255,.96);
+          backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-top: 1px solid var(--line);
+          padding: 4px 6px calc(4px + env(safe-area-inset-bottom)); gap: 0; overflow: visible; }
+    nav button { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px;
+                 border-bottom: 0; font-size: 11px; }
+    nav button i { display: block; font-size: 21px; line-height: 1.2; filter: grayscale(1); opacity: .55; }
+    nav button.on i { filter: none; opacity: 1; }
+    nav button.on { color: var(--accent); }
+    nav button b.lg { display: none; }
+    main { padding: 14px 0 calc(90px + env(safe-area-inset-bottom)); }
+    .summary .v { font-size: 19px; }
+    .day { grid-template-columns: 1fr; gap: 8px; padding: 12px 14px; }
+    .meal { flex-wrap: nowrap; align-items: flex-start; }
+    .meal .info { align-items: flex-start; }
+    .acts { flex-direction: column; }
+    .modal-bg { padding: 0; align-items: flex-end; }
+    .modal { border-radius: 18px 18px 0 0; max-height: 92vh; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
+    .toast { bottom: calc(80px + env(safe-area-inset-bottom)); }
+    .toolbar input[type=text] { max-width: none; }
+  }
+  .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
+  .toast.show { opacity: 1; }
+  .hidden { display: none !important; }
+  @media print {
+    header, .no-print, #view-menu, #view-recetas, #view-precios { display: none !important; }
+    body { background: #fff; } .card { box-shadow: none; border: 0; }
+    #view-lista { display: block !important; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div class="brand">Menú <span>Semanal</span></div>
+      <div class="sub" id="storeLabel"></div>
+    </div>
+    <nav id="tabs">
+      <button data-tab="menu" class="on"><i>🍽</i><span>Menú</span></button>
+      <button data-tab="lista"><i>🛒</i><span>Lista<b class="lg"> de compras</b></span></button>
+      <button data-tab="recetas"><i>📖</i><span>Recetas</span></button>
+      <button data-tab="precios"><i>💲</i><span>Precios</span></button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- MENÚ -->
+  <section id="view-menu">
+    <div class="grid">
+      <aside class="card pad no-print">
+        <details id="cfg" open><summary><h2>Tu semana</h2><span class="sub" id="cfgSum"></span></summary>
+        <label class="f">Supermercado</label>
+        <select id="store"></select>
+        <div class="row2">
+          <div><label class="f">Presupuesto (USD)</label><input type="number" id="budget" min="5" step="1"></div>
+          <div><label class="f">Personas</label><input type="number" id="people" min="1" max="12" step="1"></div>
+        </div>
+        <div class="row2">
+          <div><label class="f">Días</label>
+            <select id="days"><option value="5">Lun a Vie</option><option value="6">Lun a Sáb</option><option value="7">Lun a Dom</option></select></div>
+          <div><label class="f">Tiempo máximo</label>
+            <select id="maxTime"><option value="999">Sin límite</option><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option></select></div>
+        </div>
+        <label class="f">Comidas del día</label>
+        <div class="chips" id="comidas"></div>
+        <h3>Sin estas proteínas</h3>
+        <div class="chips" id="evitar"></div>
+        <h3>Alérgenos a evitar</h3>
+        <div class="chips" id="alerg"></div>
+        </details>
+        <button class="btn primary block" id="gen">Crear mi menú</button>
+        <button class="btn block" id="fit" style="margin-top:8px">Ajustar al presupuesto</button>
+      </aside>
+
+      <div>
+        <div class="summary" id="summary"></div>
+        <div class="bar" id="bar"><i></i></div>
+        <div id="notice"></div>
+        <div class="days" id="daysList"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LISTA -->
+  <section id="view-lista" class="hidden">
+    <div class="toolbar no-print">
+      <button class="btn" id="copyList">Copiar lista</button>
+      <button class="btn" id="shareList">Compartir</button>
+      <button class="btn" onclick="window.print()">Imprimir</button>
+      <button class="btn" id="resetHave">Desmarcar todo</button>
+      <span class="sub">Marca lo que ya tienes en casa: sale del total. La despensa (aceite, sal, especias…) viene marcada.</span>
+    </div>
+    <div class="card" id="listCard"></div>
+  </section>
+
+  <!-- RECETAS -->
+  <section id="view-recetas" class="hidden">
+    <div class="toolbar">
+      <input type="text" id="rq" placeholder="Buscar receta o ingrediente…">
+      <select id="rp" style="max-width:200px"></select>
+      <span class="sub" id="rcount"></span>
+    </div>
+    <div class="rgrid" id="rgrid"></div>
+  </section>
+
+  <!-- PRECIOS -->
+  <section id="view-precios" class="hidden">
+    <div class="toolbar">
+      <input type="text" id="pq" placeholder="Buscar ingrediente…">
+      <button class="btn" id="resetPrices">Restablecer precios de este súper</button>
+      <span class="sub">Los precios base son estimados. Cambia los que conozcas: se guardan para el súper elegido.</span>
+    </div>
+    <div class="card pad" style="overflow-x:auto"><table id="ptable"></table></div>
+  </section>
+</main>
+
+<div class="modal-bg" id="modalBg"><div class="modal" id="modal"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/*FOTOS-INICIO*/
+const FOTOS = {
+  'seco-pollo': 'data:image/jpeg;base64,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'
+};
+/*FOTOS-FIN*/
+</script>
+<script>
+// =====================================================================
+// Menú Semanal — datos base (Ecuador, USD)
+// Precios ESTIMADOS de referencia (dic 2026). Corrígelos en la pestaña
+// "Precios": tus cambios se guardan por supermercado en este navegador.
+// =====================================================================
+
+const SECCIONES = [
+  'Carnes y aves',
+  'Pescados y mariscos',
+  'Lácteos y huevos',
+  'Frutas y verduras',
+  'Granos y abarrotes',
+  'Panadería',
+  'Despensa',
+];
+
+// Supermercados: factor sobre el precio base (ajústalo con tus precios reales).
+const SUPERMERCADOS = {
+  tia:        { n: 'Tía',             f: 0.98 },
+  aki:        { n: 'Akí',             f: 0.95 },
+  santamaria: { n: 'Santa María',     f: 1.00 },
+  comisariato:{ n: 'Mi Comisariato',  f: 1.05 },
+  supermaxi:  { n: 'Supermaxi',       f: 1.12 },
+};
+
+const ALERGENOS = {
+  gluten: 'Gluten', lacteos: 'Lácteos', huevo: 'Huevo',
+  pescado: 'Pescado', mariscos: 'Mariscos', mani: 'Maní', soya: 'Soya',
+};
+
+const PROTEINAS = {
+  pollo: 'Pollo', res: 'Res', cerdo: 'Cerdo', pescado: 'Pescado',
+  mariscos: 'Mariscos', huevo: 'Huevo', vegetal: 'Vegetariano',
+};
+
+// Ingredientes
+// n: nombre · s: sección · u: unidad base (g, ml, u) · pk: tamaño del paquete en u
+// pl: cómo se vende · pr: precio del paquete (USD) · m: carne/pescado (no vegetariano)
+// a: alérgenos · desp: de despensa (se asume que ya lo tienes)
+// ru: unidad para mostrar en la receta · rf: gramos/ml por cuchara (ru = cda/cdta)
+const S = { C: 'Carnes y aves', P: 'Pescados y mariscos', L: 'Lácteos y huevos', F: 'Frutas y verduras', G: 'Granos y abarrotes', B: 'Panadería', D: 'Despensa' };
+
+const INGREDIENTES = {
+  // Carnes y aves
+  pollo:     { n: 'Pollo en presas',            s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 1.95, m: 1 },
+  pechuga:   { n: 'Pechuga de pollo',           s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 2.85, m: 1 },
+  molida:    { n: 'Carne molida de res',        s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.20, m: 1 },
+  res:       { n: 'Carne de res para guiso',    s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.40, m: 1 },
+  bistec:    { n: 'Bistec de res',              s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.90, m: 1 },
+  chuleta:   { n: 'Chuleta de cerdo',           s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.00, m: 1 },
+  cerdo:     { n: 'Carne de cerdo (pulpa)',     s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 3.20, m: 1 },
+  costilla:  { n: 'Costilla de cerdo',          s: S.C, u: 'g', pk: 454, pl: 'lb', pr: 2.80, m: 1 },
+  chorizo:   { n: 'Chorizo',                    s: S.C, u: 'g', pk: 400, pl: 'funda 400 g', pr: 2.70, m: 1 },
+  salchicha: { n: 'Salchicha',                  s: S.C, u: 'g', pk: 450, pl: 'funda 450 g', pr: 2.20, m: 1 },
+  jamon:     { n: 'Jamón',                      s: S.C, u: 'g', pk: 200, pl: 'funda 200 g', pr: 1.75, m: 1 },
+  // Pescados y mariscos
+  tilapia:   { n: 'Filete de tilapia',          s: S.P, u: 'g', pk: 454, pl: 'lb', pr: 3.30, m: 1, a: ['pescado'] },
+  atun:      { n: 'Atún en lata',               s: S.P, u: 'g', pk: 160, pl: 'lata 160 g', pr: 1.35, m: 1, a: ['pescado'] },
+  camaron:   { n: 'Camarón pelado',             s: S.P, u: 'g', pk: 454, pl: 'lb', pr: 4.80, m: 1, a: ['mariscos'] },
+  // Lácteos y huevos
+  huevo:     { n: 'Huevos',                     s: S.L, u: 'u', pk: 15, pl: 'cubeta 15 u', pr: 2.40, a: ['huevo'], ru: 'u' },
+  queso:     { n: 'Queso fresco',               s: S.L, u: 'g', pk: 500, pl: '500 g', pr: 3.10, a: ['lacteos'] },
+  mozzarella:{ n: 'Queso mozzarella',           s: S.L, u: 'g', pk: 250, pl: '250 g', pr: 2.50, a: ['lacteos'] },
+  leche:     { n: 'Leche',                      s: S.L, u: 'ml', pk: 1000, pl: 'litro', pr: 1.00, a: ['lacteos'] },
+  crema:     { n: 'Crema de leche',             s: S.L, u: 'ml', pk: 200, pl: 'caja 200 ml', pr: 1.35, a: ['lacteos'] },
+  yogur:     { n: 'Yogur natural',              s: S.L, u: 'ml', pk: 1000, pl: 'litro', pr: 2.60, a: ['lacteos'] },
+  mantequilla:{ n: 'Mantequilla',               s: S.L, u: 'g', pk: 250, pl: '250 g', pr: 2.30, a: ['lacteos'], ru: 'cda', rf: 14 },
+  // Frutas y verduras
+  papa:      { n: 'Papa chola',                 s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.45 },
+  verde:     { n: 'Plátano verde',              s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.25, ru: 'u' },
+  maduro:    { n: 'Plátano maduro',             s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.30, ru: 'u' },
+  zanahoria: { n: 'Zanahoria',                  s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.60 },
+  cebolla:   { n: 'Cebolla paiteña',            s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.80 },
+  cblanca:   { n: 'Cebolla blanca (larga)',     s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 0.50, ru: 'atado' },
+  tomate:    { n: 'Tomate riñón',               s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.90 },
+  pimiento:  { n: 'Pimiento',                   s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.35, ru: 'u' },
+  cilantro:  { n: 'Cilantro',                   s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 0.35, ru: 'atado' },
+  perejil:   { n: 'Perejil',                    s: S.F, u: 'u', pk: 1, pl: 'atado', pr: 0.35, ru: 'atado' },
+  limon:     { n: 'Limón',                      s: S.F, u: 'u', pk: 10, pl: 'funda 10 u', pr: 0.90, ru: 'u' },
+  lechuga:   { n: 'Lechuga',                    s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.70, ru: 'u' },
+  brocoli:   { n: 'Brócoli',                    s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.90, ru: 'u' },
+  zapallo:   { n: 'Zapallo',                    s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.70 },
+  vainita:   { n: 'Vainita',                    s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 1.10 },
+  col:       { n: 'Col',                        s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.80, ru: 'u' },
+  espinaca:  { n: 'Espinaca',                   s: S.F, u: 'u', pk: 1, pl: 'funda', pr: 1.20, ru: 'funda' },
+  champi:    { n: 'Champiñones',                s: S.F, u: 'g', pk: 200, pl: 'bandeja 200 g', pr: 1.80 },
+  aguacate:  { n: 'Aguacate',                   s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.70, ru: 'u' },
+  arveja:    { n: 'Arveja tierna',              s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 1.40 },
+  choclo:    { n: 'Choclo',                     s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.40, ru: 'u' },
+  guineo:    { n: 'Guineo',                     s: S.F, u: 'u', pk: 1, pl: 'u', pr: 0.12, ru: 'u' },
+  papaya:    { n: 'Papaya',                     s: S.F, u: 'g', pk: 1000, pl: 'u (aprox. 1 kg)', pr: 1.20 },
+  naranja:   { n: 'Naranja',                    s: S.F, u: 'u', pk: 10, pl: 'funda 10 u', pr: 1.50, ru: 'u' },
+  yuca:      { n: 'Yuca',                       s: S.F, u: 'g', pk: 454, pl: 'lb', pr: 0.60 },
+  // Granos y abarrotes
+  arroz:     { n: 'Arroz',                      s: S.G, u: 'g', pk: 907, pl: 'funda 2 lb', pr: 1.25 },
+  fideo:     { n: 'Fideo largo (espagueti)',    s: S.G, u: 'g', pk: 400, pl: 'funda 400 g', pr: 0.95, a: ['gluten'] },
+  fideoc:    { n: 'Fideo corto (codito)',       s: S.G, u: 'g', pk: 400, pl: 'funda 400 g', pr: 0.90, a: ['gluten'] },
+  lenteja:   { n: 'Lenteja',                    s: S.G, u: 'g', pk: 454, pl: 'lb', pr: 1.15 },
+  frejol:    { n: 'Fréjol rojo seco',           s: S.G, u: 'g', pk: 454, pl: 'lb', pr: 1.55 },
+  mote:      { n: 'Mote pelado',                s: S.G, u: 'g', pk: 454, pl: 'lb', pr: 1.10 },
+  quinua:    { n: 'Quinua',                     s: S.G, u: 'g', pk: 454, pl: 'lb', pr: 2.10 },
+  pastatomate:{ n: 'Pasta de tomate',           s: S.G, u: 'g', pk: 200, pl: 'sachet 200 g', pr: 0.85, ru: 'cda', rf: 15 },
+  avena:     { n: 'Avena en hojuelas',          s: S.G, u: 'g', pk: 400, pl: 'funda 400 g', pr: 1.30, a: ['gluten'] },
+  granola:   { n: 'Granola',                    s: S.G, u: 'g', pk: 400, pl: 'funda 400 g', pr: 3.20, a: ['gluten'] },
+  cafe:      { n: 'Café soluble',               s: S.G, u: 'g', pk: 50, pl: 'frasco 50 g', pr: 2.60, ru: 'cdta', rf: 2 },
+  mermelada: { n: 'Mermelada',                  s: S.G, u: 'g', pk: 300, pl: 'frasco 300 g', pr: 1.90, ru: 'cda', rf: 20 },
+  coco:      { n: 'Leche de coco',              s: S.G, u: 'ml', pk: 400, pl: 'lata 400 ml', pr: 2.10 },
+  mani:      { n: 'Maní tostado o pasta de maní', s: S.G, u: 'g', pk: 200, pl: '200 g', pr: 1.50, a: ['mani'] },
+  // Panadería
+  pan:       { n: 'Pan',                        s: S.B, u: 'u', pk: 10, pl: 'funda 10 u', pr: 1.50, a: ['gluten'], ru: 'u' },
+  tortilla:  { n: 'Tortillas de trigo',         s: S.B, u: 'u', pk: 10, pl: 'paquete 10 u', pr: 2.20, a: ['gluten'], ru: 'u' },
+  // Despensa (se asume que ya lo tienes; desmárcalo en la lista si no)
+  aceite:    { n: 'Aceite',                     s: S.D, u: 'ml', pk: 1000, pl: 'litro', pr: 2.80, desp: 1, ru: 'cda', rf: 15 },
+  sal:       { n: 'Sal',                        s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 0.50, desp: 1, ru: 'gusto' },
+  ajo:       { n: 'Ajo',                        s: S.D, u: 'u', pk: 10, pl: 'cabeza', pr: 0.30, desp: 1, ru: 'diente' },
+  comino:    { n: 'Comino',                     s: S.D, u: 'g', pk: 50, pl: '50 g', pr: 0.60, desp: 1, ru: 'cdta', rf: 2 },
+  oregano:   { n: 'Orégano',                    s: S.D, u: 'g', pk: 20, pl: '20 g', pr: 0.50, desp: 1, ru: 'cdta', rf: 1 },
+  achiote:   { n: 'Achiote',                    s: S.D, u: 'g', pk: 100, pl: '100 g', pr: 0.80, desp: 1, ru: 'cdta', rf: 3 },
+  cubo:      { n: 'Cubo de caldo de gallina',   s: S.D, u: 'u', pk: 8, pl: 'caja 8 u', pr: 0.90, desp: 1, m: 1, ru: 'u' },
+  harina:    { n: 'Harina de trigo',            s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 1.25, desp: 1, a: ['gluten'], ru: 'cda', rf: 10 },
+  soya:      { n: 'Salsa de soya',              s: S.D, u: 'ml', pk: 150, pl: 'frasco 150 ml', pr: 1.20, desp: 1, a: ['soya', 'gluten'], ru: 'cda', rf: 15 },
+  mayonesa:  { n: 'Mayonesa',                   s: S.D, u: 'g', pk: 200, pl: 'sachet 200 g', pr: 1.30, desp: 1, a: ['huevo'], ru: 'cda', rf: 15 },
+  azucar:    { n: 'Azúcar',                     s: S.D, u: 'g', pk: 1000, pl: 'kilo', pr: 1.10, desp: 1, ru: 'cdta', rf: 5 },
+  canela:    { n: 'Canela',                     s: S.D, u: 'g', pk: 20, pl: '20 g', pr: 0.60, desp: 1, ru: 'cdta', rf: 1 },
+};
+
+// Recetas: cantidades POR PERSONA en la unidad base del ingrediente.
+// p: proteína principal · t: minutos · i: ingredientes · s: pasos
+const RECETAS = [
+  // ---------- POLLO ----------
+  { id: 'seco-pollo', n: 'Seco de pollo con arroz y maduro', p: 'pollo', t: 50,
+    i: { pollo: 220, cebolla: 50, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 3, cubo: 0.25, arroz: 90, maduro: 0.5, aceite: 10, sal: 3 },
+    s: ['Licúa el tomate, la cebolla, el pimiento, el ajo y la mitad del cilantro con un poco de agua.',
+        'Dora las presas con el achiote y el aceite; agrega el licuado, el comino y el cubo.',
+        'Cocina tapado a fuego bajo 35 min, hasta que el pollo esté suave y la salsa espesa.',
+        'Sirve con arroz, maduro frito y el resto del cilantro picado.'] },
+  { id: 'arroz-pollo', n: 'Arroz con pollo', p: 'pollo', t: 40,
+    i: { pechuga: 130, arroz: 100, zanahoria: 40, arveja: 40, pimiento: 0.25, cebolla: 40, ajo: 1, achiote: 3, cubo: 0.25, aceite: 10, sal: 3 },
+    s: ['Cocina la pechuga en agua con sal y el cubo; desmenúzala y guarda el caldo.',
+        'Haz un refrito con cebolla, pimiento, ajo y achiote; suma zanahoria y arveja.',
+        'Agrega el arroz, el pollo y el caldo (2 tazas por taza de arroz).',
+        'Cocina tapado a fuego bajo 20 min.'] },
+  { id: 'pollo-horno', n: 'Pollo al horno con papas', p: 'pollo', t: 60,
+    i: { pollo: 250, papa: 200, ajo: 1.5, limon: 0.5, oregano: 1, aceite: 10, sal: 3, lechuga: 0.15, tomate: 50 },
+    s: ['Adoba las presas con ajo machacado, limón, orégano, sal y aceite (mínimo 15 min).',
+        'Pon el pollo y las papas en cuartos en una bandeja.',
+        'Hornea a 200 °C unos 45 min, volteando a la mitad.',
+        'Sirve con ensalada de lechuga y tomate.'] },
+  { id: 'pollo-apanado', n: 'Pollo apanado con ensalada', p: 'pollo', t: 35,
+    i: { pechuga: 150, huevo: 0.5, harina: 30, arroz: 80, lechuga: 0.2, tomate: 60, limon: 0.5, aceite: 25, sal: 3 },
+    s: ['Corta la pechuga en filetes finos y sazona con sal.',
+        'Pasa cada filete por harina, huevo batido y otra vez harina.',
+        'Fríe en aceite caliente 4 min por lado.',
+        'Sirve con arroz y ensalada de lechuga y tomate con limón.'] },
+  { id: 'caldo-pollo', n: 'Caldo de pollo con fideo', p: 'pollo', t: 50,
+    i: { pollo: 200, papa: 120, zanahoria: 40, cblanca: 0.25, cilantro: 0.15, ajo: 1, fideoc: 30, sal: 3 },
+    s: ['Hierve el pollo con la cebolla blanca y el ajo en 1,5 litros de agua por 25 min.',
+        'Agrega la papa y la zanahoria en cubos; cocina 10 min.',
+        'Suma el fideo y cocina 8 min más.',
+        'Termina con cilantro picado.'] },
+  { id: 'pollo-guisado', n: 'Pollo guisado con verduras', p: 'pollo', t: 45,
+    i: { pollo: 220, papa: 120, zanahoria: 50, vainita: 50, tomate: 60, cebolla: 40, ajo: 1, comino: 1, cubo: 0.25, arroz: 80, aceite: 10, sal: 3 },
+    s: ['Dora las presas en aceite y retíralas.',
+        'En la misma olla haz un refrito de cebolla, tomate, ajo y comino.',
+        'Vuelve a poner el pollo con el cubo y media taza de agua; cocina 20 min.',
+        'Agrega papa, zanahoria y vainita; cocina 15 min más. Sirve con arroz.'] },
+  { id: 'chaulafan-pollo', n: 'Chaulafán de pollo', p: 'pollo', t: 35,
+    i: { arroz: 100, pechuga: 100, huevo: 0.5, jamon: 25, cblanca: 0.25, pimiento: 0.25, zanahoria: 30, soya: 10, aceite: 15, sal: 2 },
+    s: ['Cocina el arroz (mejor si es del día anterior) y el pollo en cubos.',
+        'Haz una tortilla de huevo y córtala en tiras.',
+        'Saltea a fuego alto zanahoria, pimiento, jamón y pollo.',
+        'Agrega el arroz, la salsa de soya, el huevo y la cebolla blanca; mezcla 3 min.'] },
+  { id: 'pollo-champi', n: 'Pollo en salsa de champiñones', p: 'pollo', t: 30,
+    i: { pechuga: 150, champi: 50, crema: 50, cebolla: 30, ajo: 1, arroz: 80, mantequilla: 10, sal: 3 },
+    s: ['Dora la pechuga en cubos con la mantequilla y retírala.',
+        'Saltea la cebolla, el ajo y los champiñones en láminas.',
+        'Vuelve a poner el pollo, suma la crema y cocina 5 min a fuego bajo.',
+        'Sirve con arroz.'] },
+  { id: 'fajitas-pollo', n: 'Fajitas de pollo', p: 'pollo', t: 25,
+    i: { pechuga: 130, tortilla: 2, pimiento: 0.5, cebolla: 50, aguacate: 0.25, limon: 0.5, comino: 1, aceite: 10, sal: 2 },
+    s: ['Corta el pollo, el pimiento y la cebolla en tiras.',
+        'Saltea el pollo con comino y sal; agrega las verduras y cocina 5 min.',
+        'Calienta las tortillas en un sartén.',
+        'Arma las fajitas con aguacate y limón.'] },
+  { id: 'pollo-plancha-lenteja', n: 'Pollo a la plancha con menestra de lenteja', p: 'pollo', t: 45,
+    i: { pechuga: 150, lenteja: 50, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, arroz: 80, limon: 0.5, aceite: 10, sal: 3 },
+    s: ['Cocina la lenteja en agua 20 min.',
+        'Haz un refrito de cebolla, tomate, pimiento, ajo y comino; mézclalo con la lenteja y cocina 10 min.',
+        'Sazona la pechuga con sal y limón y ásala a la plancha 5 min por lado.',
+        'Sirve con arroz, menestra y cilantro.'] },
+  { id: 'pollo-mani', n: 'Pollo en salsa de maní', p: 'pollo', t: 45,
+    i: { pollo: 220, mani: 25, leche: 60, cebolla: 40, ajo: 1, achiote: 3, comino: 1, papa: 150, sal: 3 },
+    s: ['Dora las presas con achiote; agrega cebolla, ajo y comino.',
+        'Licúa el maní con la leche y añádelo a la olla con media taza de agua.',
+        'Cocina tapado 25 min, removiendo para que no se pegue.',
+        'Sirve con papas cocinadas.'] },
+  { id: 'cesar-pollo', n: 'Ensalada César con pollo', p: 'pollo', t: 25,
+    i: { pechuga: 120, lechuga: 0.3, pan: 1, mozzarella: 20, mayonesa: 20, limon: 0.5, ajo: 0.5, aceite: 10, sal: 2 },
+    s: ['Asa la pechuga a la plancha y córtala en tiras.',
+        'Tuesta el pan en cubos en el sartén con un poco de aceite.',
+        'Mezcla la mayonesa con limón y ajo rallado para el aderezo.',
+        'Junta lechuga, pollo, pan y queso rallado; baña con el aderezo.'] },
+
+  // ---------- RES ----------
+  { id: 'seco-carne', n: 'Seco de carne', p: 'res', t: 70,
+    i: { res: 180, cebolla: 50, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 3, cubo: 0.25, arroz: 90, maduro: 0.5, aceite: 10, sal: 3 },
+    s: ['Licúa tomate, cebolla, pimiento, ajo y cilantro con un poco de agua.',
+        'Dora la carne en cubos con achiote; agrega el licuado, el comino y el cubo.',
+        'Cocina tapado a fuego bajo 50 min (o 25 min en olla de presión).',
+        'Sirve con arroz y maduro frito.'] },
+  { id: 'estofado-carne', n: 'Estofado de carne', p: 'res', t: 70,
+    i: { res: 170, papa: 150, zanahoria: 50, arveja: 30, tomate: 60, cebolla: 40, ajo: 1, comino: 1, cubo: 0.25, arroz: 80, aceite: 10, sal: 3 },
+    s: ['Dora la carne en cubos y retírala.',
+        'Haz un refrito de cebolla, tomate, ajo y comino; vuelve a poner la carne con agua y el cubo.',
+        'Cocina 40 min tapado.',
+        'Agrega papa, zanahoria y arveja; cocina 15 min. Sirve con arroz.'] },
+  { id: 'bistec-encebollado', n: 'Bistec de res encebollado', p: 'res', t: 30,
+    i: { bistec: 160, cebolla: 80, tomate: 80, ajo: 1, comino: 1, arroz: 90, maduro: 0.5, aceite: 15, sal: 3 },
+    s: ['Adoba el bistec con ajo, comino y sal.',
+        'Ásalo en sartén caliente 3 min por lado y retíralo.',
+        'En el mismo sartén cocina la cebolla y el tomate en rodajas 5 min con un chorrito de agua.',
+        'Vuelve a poner el bistec 2 min y sirve con arroz y maduro.'] },
+  { id: 'bolonesa', n: 'Tallarín a la boloñesa', p: 'res', t: 35,
+    i: { fideo: 100, molida: 110, tomate: 120, pastatomate: 25, cebolla: 40, zanahoria: 30, ajo: 1, oregano: 1, aceite: 10, sal: 3 },
+    s: ['Sofríe cebolla, zanahoria rallada y ajo.',
+        'Agrega la carne molida y dórala bien.',
+        'Suma el tomate licuado, la pasta de tomate y el orégano; cocina 15 min.',
+        'Cocina el fideo en agua con sal y sírvelo con la salsa.'] },
+  { id: 'albondigas', n: 'Albóndigas en salsa de tomate', p: 'res', t: 45,
+    i: { molida: 140, huevo: 0.25, pan: 0.5, tomate: 120, cebolla: 40, ajo: 1, comino: 1, arroz: 80, aceite: 10, sal: 3 },
+    s: ['Mezcla la carne con el huevo, el pan remojado y escurrido, ajo, comino y sal.',
+        'Forma bolitas y dóralas en aceite.',
+        'Licúa tomate y cebolla, viértelo sobre las albóndigas y cocina 20 min.',
+        'Sirve con arroz.'] },
+  { id: 'picadillo', n: 'Picadillo de carne con papas', p: 'res', t: 35,
+    i: { molida: 120, papa: 150, zanahoria: 40, arveja: 40, cebolla: 40, tomate: 60, ajo: 1, comino: 1, arroz: 80, aceite: 10, sal: 3 },
+    s: ['Haz un refrito de cebolla, tomate, ajo y comino.',
+        'Agrega la carne molida y cocina hasta que cambie de color.',
+        'Suma papa y zanahoria en cubos pequeños, arveja y media taza de agua.',
+        'Cocina tapado 15 min. Sirve con arroz.'] },
+  { id: 'lomo-saltado', n: 'Lomo saltado', p: 'res', t: 35,
+    i: { bistec: 140, papa: 150, tomate: 80, cebolla: 60, soya: 10, ajo: 1, arroz: 80, aceite: 20, sal: 3 },
+    s: ['Corta la papa en bastones y fríela.',
+        'Saltea la carne en tiras a fuego muy alto con ajo y sal.',
+        'Agrega cebolla y tomate en gajos y la salsa de soya; saltea 2 min.',
+        'Mezcla con las papas y sirve con arroz.'] },
+  { id: 'hamburguesas', n: 'Hamburguesas caseras con papas', p: 'res', t: 35,
+    i: { molida: 150, pan: 1, lechuga: 0.15, tomate: 50, cebolla: 20, huevo: 0.25, papa: 150, mayonesa: 15, aceite: 25, sal: 3 },
+    s: ['Mezcla la carne con el huevo y sal; forma las hamburguesas.',
+        'Ásalas en sartén 4 min por lado.',
+        'Fríe la papa en bastones.',
+        'Arma el pan con lechuga, tomate, cebolla y mayonesa.'] },
+  { id: 'caldo-res', n: 'Sopa de carne con verduras', p: 'res', t: 80,
+    i: { res: 120, papa: 120, choclo: 0.5, zanahoria: 40, col: 0.1, cblanca: 0.25, cilantro: 0.15, ajo: 1, sal: 3 },
+    s: ['Hierve la carne con la cebolla blanca y el ajo en 2 litros de agua por 50 min.',
+        'Agrega el choclo en trozos, la papa y la zanahoria; cocina 15 min.',
+        'Suma la col picada y cocina 5 min.',
+        'Termina con cilantro.'] },
+  { id: 'tacos-carne', n: 'Tacos de carne molida', p: 'res', t: 25,
+    i: { molida: 120, tortilla: 2, tomate: 60, cebolla: 40, lechuga: 0.1, aguacate: 0.25, limon: 0.5, comino: 1, aceite: 5, sal: 2 },
+    s: ['Dora la carne con la mitad de la cebolla, comino y sal.',
+        'Pica tomate, el resto de la cebolla y la lechuga; mezcla con limón.',
+        'Calienta las tortillas.',
+        'Arma los tacos con carne, ensalada y aguacate.'] },
+
+  // ---------- CERDO ----------
+  { id: 'chuleta-lenteja', n: 'Chuleta de cerdo con menestra de lenteja', p: 'cerdo', t: 50,
+    i: { chuleta: 180, lenteja: 50, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, arroz: 80, aceite: 10, sal: 3 },
+    s: ['Cocina la lenteja 20 min.',
+        'Haz un refrito de cebolla, tomate, pimiento, ajo y comino; júntalo con la lenteja 10 min.',
+        'Adoba la chuleta con ajo y sal y ásala 5 min por lado.',
+        'Sirve con arroz, menestra y cilantro.'] },
+  { id: 'fritada', n: 'Fritada con mote y maduro', p: 'cerdo', t: 90,
+    i: { cerdo: 200, mote: 100, maduro: 0.5, cblanca: 0.25, ajo: 1, comino: 1, tomate: 50, cebolla: 30, limon: 0.5, sal: 3 },
+    s: ['Cocina el cerdo en trozos con agua, ajo, comino, cebolla blanca y sal hasta que el agua se consuma (unos 60 min).',
+        'Deja que se dore en su propia grasa, moviendo de vez en cuando.',
+        'Calienta el mote y fríe el maduro.',
+        'Sirve con curtido de tomate, cebolla y limón.'] },
+  { id: 'costillas-horno', n: 'Costillas de cerdo al horno con papas', p: 'cerdo', t: 75,
+    i: { costilla: 280, papa: 200, ajo: 1.5, soya: 10, pastatomate: 20, comino: 1, oregano: 1, aceite: 5, sal: 3 },
+    s: ['Adoba las costillas con ajo, soya, pasta de tomate, comino, orégano y sal.',
+        'Tapa con papel aluminio y hornea a 180 °C por 40 min.',
+        'Destapa, agrega las papas en cuartos y hornea 25 min más.',
+        'Sirve caliente.'] },
+  { id: 'seco-chancho', n: 'Seco de chancho', p: 'cerdo', t: 70,
+    i: { cerdo: 180, cebolla: 50, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, comino: 1, achiote: 3, cubo: 0.25, arroz: 90, maduro: 0.5, aceite: 10, sal: 3 },
+    s: ['Licúa tomate, cebolla, pimiento, ajo y cilantro.',
+        'Dora el cerdo en trozos con achiote; agrega el licuado, comino y cubo.',
+        'Cocina tapado 50 min a fuego bajo.',
+        'Sirve con arroz y maduro.'] },
+  { id: 'llapingachos', n: 'Llapingachos con chorizo y huevo', p: 'cerdo', t: 60,
+    i: { papa: 220, queso: 40, achiote: 3, cblanca: 0.25, chorizo: 80, huevo: 1, lechuga: 0.15, tomate: 50, aguacate: 0.25, mani: 15, leche: 30, aceite: 15, sal: 3 },
+    s: ['Cocina y aplasta la papa con achiote, cebolla blanca y sal.',
+        'Forma tortillas rellenas de queso y dóralas en sartén.',
+        'Fríe el chorizo y el huevo. Licúa el maní con la leche para la salsa.',
+        'Sirve con ensalada, aguacate y salsa de maní.'] },
+  { id: 'arroz-salchicha', n: 'Arroz con salchicha', p: 'cerdo', t: 25,
+    i: { arroz: 100, salchicha: 100, cebolla: 30, pimiento: 0.25, zanahoria: 30, arveja: 30, achiote: 3, aceite: 10, sal: 3 },
+    s: ['Corta la salchicha en rodajas y dórala.',
+        'Agrega cebolla, pimiento, zanahoria, arveja y achiote.',
+        'Suma el arroz y el agua (2 por 1).',
+        'Cocina tapado 20 min a fuego bajo.'] },
+  { id: 'salchipapas', n: 'Salchipapas caseras', p: 'cerdo', t: 25,
+    i: { salchicha: 110, papa: 220, lechuga: 0.1, tomate: 40, mayonesa: 15, aceite: 30, sal: 3 },
+    s: ['Corta la papa en bastones y fríela hasta que dore.',
+        'Fríe la salchicha en rodajas.',
+        'Mezcla y sazona con sal.',
+        'Sirve con ensalada y mayonesa.'] },
+  { id: 'tallarin-chorizo', n: 'Tallarín con chorizo y verduras', p: 'cerdo', t: 25,
+    i: { fideo: 100, chorizo: 70, tomate: 100, cebolla: 40, pimiento: 0.25, ajo: 1, oregano: 1, aceite: 5, sal: 3 },
+    s: ['Cocina el fideo en agua con sal.',
+        'Dora el chorizo en rodajas; agrega cebolla, pimiento y ajo.',
+        'Suma el tomate picado y el orégano; cocina 8 min.',
+        'Mezcla con el fideo.'] },
+
+  // ---------- PESCADO ----------
+  { id: 'encocado', n: 'Encocado de pescado', p: 'pescado', t: 40,
+    i: { tilapia: 170, coco: 80, cebolla: 40, tomate: 60, pimiento: 0.25, ajo: 1, cilantro: 0.15, achiote: 3, arroz: 90, maduro: 0.5, aceite: 10, sal: 3 },
+    s: ['Sazona el pescado con sal y ajo.',
+        'Haz un refrito de cebolla, tomate, pimiento y achiote.',
+        'Agrega la leche de coco; cuando hierva, pon el pescado y cocina 10 min sin mover mucho.',
+        'Termina con cilantro y sirve con arroz y maduro.'] },
+  { id: 'tilapia-patacones', n: 'Tilapia frita con patacones', p: 'pescado', t: 35,
+    i: { tilapia: 180, verde: 1, limon: 0.5, ajo: 1, lechuga: 0.15, tomate: 50, cebolla: 20, arroz: 80, aceite: 30, sal: 3 },
+    s: ['Adoba el pescado con ajo, limón y sal.',
+        'Fríe el verde en trozos, aplástalo y vuelve a freír para los patacones.',
+        'Fríe el pescado 4 min por lado.',
+        'Sirve con arroz, patacones y ensalada.'] },
+  { id: 'pescado-frejol', n: 'Pescado a la plancha con menestra de fréjol', p: 'pescado', t: 60,
+    i: { tilapia: 160, frejol: 50, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, arroz: 80, limon: 0.5, aceite: 10, sal: 3 },
+    s: ['Remoja el fréjol desde la noche anterior y cocínalo 40 min (o 20 en olla de presión).',
+        'Haz un refrito con cebolla, tomate, pimiento, ajo y comino; júntalo con el fréjol.',
+        'Asa el pescado con limón y sal 4 min por lado.',
+        'Sirve con arroz y menestra.'] },
+  { id: 'arroz-atun', n: 'Arroz con atún', p: 'pescado', t: 20,
+    i: { arroz: 100, atun: 80, cebolla: 30, pimiento: 0.25, zanahoria: 30, arveja: 30, achiote: 3, aceite: 10, sal: 3 },
+    s: ['Haz un refrito de cebolla, pimiento y achiote.',
+        'Agrega zanahoria y arveja; luego el arroz y el agua.',
+        'Cocina tapado 18 min.',
+        'Mezcla el atún escurrido al final.'] },
+  { id: 'ensalada-atun', n: 'Ensalada de atún con papa y huevo', p: 'pescado', t: 25,
+    i: { atun: 80, papa: 150, huevo: 1, lechuga: 0.2, tomate: 60, cebolla: 20, limon: 0.5, mayonesa: 15, sal: 2 },
+    s: ['Cocina la papa en cubos y el huevo duro.',
+        'Pica lechuga, tomate y cebolla.',
+        'Mezcla todo con el atún, limón, mayonesa y sal.',
+        'Sirve fría.'] },
+  { id: 'tallarin-atun', n: 'Tallarín con atún en salsa de tomate', p: 'pescado', t: 25,
+    i: { fideo: 100, atun: 80, tomate: 100, pastatomate: 20, cebolla: 30, ajo: 1, oregano: 1, aceite: 5, sal: 3 },
+    s: ['Cocina el fideo en agua con sal.',
+        'Sofríe cebolla y ajo; agrega el tomate licuado, la pasta y el orégano.',
+        'Cocina 10 min y suma el atún.',
+        'Mezcla con el fideo.'] },
+
+  // ---------- MARISCOS ----------
+  { id: 'arroz-camaron', n: 'Arroz con camarón', p: 'mariscos', t: 35,
+    i: { camaron: 110, arroz: 100, pimiento: 0.25, cebolla: 40, ajo: 1, achiote: 3, cilantro: 0.1, cubo: 0.25, aceite: 10, sal: 3, maduro: 0.5 },
+    s: ['Saltea el camarón 2 min con ajo y retíralo.',
+        'Haz un refrito de cebolla, pimiento y achiote; agrega el arroz, el cubo y el agua.',
+        'Cocina tapado 18 min; mezcla el camarón los últimos 3 min.',
+        'Termina con cilantro y sirve con maduro.'] },
+  { id: 'ceviche-camaron', n: 'Ceviche de camarón con patacones', p: 'mariscos', t: 30,
+    i: { camaron: 130, limon: 3, cebolla: 60, tomate: 80, cilantro: 0.2, pastatomate: 10, verde: 0.5, aceite: 15, sal: 2 },
+    s: ['Cocina el camarón 2 min en agua hirviendo y enfríalo en agua con hielo.',
+        'Cura la cebolla en lluvia con limón y sal.',
+        'Licúa la mitad del tomate con la pasta de tomate y un poco del agua de cocción; mézclalo con camarón, cebolla, tomate picado y cilantro.',
+        'Sirve con patacones de verde.'] },
+  { id: 'camaron-ajillo', n: 'Camarones al ajillo con arroz', p: 'mariscos', t: 25,
+    i: { camaron: 120, ajo: 3, mantequilla: 15, limon: 0.5, perejil: 0.15, arroz: 90, sal: 2 },
+    s: ['Cocina el arroz.',
+        'Derrite la mantequilla y dora el ajo picado sin quemarlo.',
+        'Agrega los camarones, sal y limón; saltea 3 min.',
+        'Termina con perejil y sirve con arroz.'] },
+
+  // ---------- HUEVO / VEGETARIANO ----------
+  { id: 'locro', n: 'Locro de papa', p: 'vegetal', t: 40,
+    i: { papa: 280, queso: 40, leche: 80, cblanca: 0.25, ajo: 1, achiote: 3, aguacate: 0.25, cilantro: 0.1, sal: 3 },
+    s: ['Haz un refrito de cebolla blanca, ajo y achiote.',
+        'Agrega la papa en cubos y agua hasta cubrir; cocina 25 min y aplasta un poco.',
+        'Suma la leche y el queso desmenuzado; cocina 5 min.',
+        'Sirve con aguacate y cilantro.'] },
+  { id: 'menestra-huevo', n: 'Menestra de lenteja con huevo y maduro', p: 'huevo', t: 45,
+    i: { lenteja: 70, huevo: 1, maduro: 0.5, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, arroz: 90, aceite: 10, sal: 3 },
+    s: ['Cocina la lenteja 20 min.',
+        'Haz un refrito de cebolla, tomate, pimiento, ajo y comino; júntalo con la lenteja 10 min.',
+        'Fríe el huevo y el maduro.',
+        'Sirve con arroz y cilantro.'] },
+  { id: 'tortilla-papa', n: 'Tortilla de papa y huevo', p: 'huevo', t: 35,
+    i: { huevo: 2, papa: 180, cebolla: 50, aceite: 25, sal: 3, lechuga: 0.15, tomate: 50 },
+    s: ['Corta la papa en láminas finas y la cebolla en pluma; fríelas a fuego medio hasta que estén suaves.',
+        'Bate los huevos con sal y mezcla con la papa escurrida.',
+        'Cuaja en sartén 5 min por lado, volteando con un plato.',
+        'Sirve con ensalada.'] },
+  { id: 'bolon', c: ['desayuno', 'almuerzo', 'cena'], n: 'Bolón de verde con queso y huevo', p: 'huevo', t: 35,
+    i: { verde: 1.5, queso: 50, huevo: 1, mantequilla: 10, aceite: 10, sal: 2 },
+    s: ['Cocina o fríe el verde en trozos hasta que esté suave.',
+        'Aplástalo caliente con mantequilla, sal y el queso.',
+        'Forma bolas y dóralas en el sartén.',
+        'Sirve con huevo frito.'] },
+  { id: 'tigrillo', c: ['desayuno', 'almuerzo', 'cena'], n: 'Tigrillo', p: 'huevo', t: 30,
+    i: { verde: 1.5, huevo: 1.5, queso: 50, cblanca: 0.25, mantequilla: 10, leche: 30, sal: 2 },
+    s: ['Cocina el verde en agua con sal y aplástalo en trozos.',
+        'Sofríe la cebolla blanca en mantequilla y agrega el verde.',
+        'Añade los huevos batidos con la leche y el queso; mezcla hasta que cuajen.',
+        'Sirve caliente.'] },
+  { id: 'crema-zapallo', n: 'Crema de zapallo con pan', p: 'vegetal', t: 35,
+    i: { zapallo: 250, papa: 80, cebolla: 40, ajo: 1, leche: 80, crema: 20, pan: 1, mantequilla: 10, sal: 3 },
+    s: ['Sofríe cebolla y ajo en la mantequilla.',
+        'Agrega zapallo y papa en cubos con agua hasta cubrir; cocina 20 min.',
+        'Licúa con la leche y vuelve a calentar.',
+        'Sirve con un chorrito de crema y pan.'] },
+  { id: 'arroz-menestra-frejol', n: 'Arroz con menestra de fréjol y maduro', p: 'vegetal', t: 70,
+    i: { frejol: 70, arroz: 90, maduro: 0.5, cebolla: 40, tomate: 40, pimiento: 0.2, ajo: 1, comino: 1, cilantro: 0.1, aceite: 10, sal: 3 },
+    s: ['Remoja el fréjol la noche anterior y cocínalo 40 min.',
+        'Haz un refrito de cebolla, tomate, pimiento, ajo y comino; mézclalo con el fréjol 15 min.',
+        'Fríe el maduro.',
+        'Sirve con arroz y cilantro.'] },
+  { id: 'tallarin-queso', n: 'Tallarín en salsa de tomate con queso', p: 'vegetal', t: 25,
+    i: { fideo: 110, tomate: 130, pastatomate: 25, cebolla: 40, ajo: 1, oregano: 1, mozzarella: 30, aceite: 10, sal: 3 },
+    s: ['Cocina el fideo en agua con sal.',
+        'Sofríe cebolla y ajo; agrega el tomate licuado, la pasta y el orégano.',
+        'Cocina 10 min.',
+        'Mezcla con el fideo y cubre con queso rallado.'] },
+  { id: 'omelette', c: ['desayuno', 'almuerzo', 'cena'], n: 'Omelette de verduras con pan', p: 'huevo', t: 15,
+    i: { huevo: 2, pimiento: 0.25, tomate: 40, cebolla: 20, espinaca: 0.15, queso: 30, pan: 2, aceite: 5, sal: 2 },
+    s: ['Pica pimiento, tomate, cebolla y espinaca; saltéalos 2 min.',
+        'Bate los huevos con sal y viértelos sobre las verduras.',
+        'Agrega el queso, dobla y cocina 2 min más.',
+        'Sirve con pan.'] },
+  { id: 'sopa-quinua', n: 'Sopa de quinua', p: 'vegetal', t: 45,
+    i: { quinua: 50, papa: 120, zanahoria: 30, arveja: 20, col: 0.08, queso: 30, leche: 40, cblanca: 0.25, ajo: 1, achiote: 3, sal: 3 },
+    s: ['Lava bien la quinua.',
+        'Haz un refrito de cebolla blanca, ajo y achiote; agrega quinua y agua y cocina 15 min.',
+        'Suma papa, zanahoria, arveja y col; cocina 15 min.',
+        'Termina con leche y queso.'] },
+  { id: 'mote-pillo', c: ['desayuno', 'almuerzo', 'cena'], n: 'Mote pillo', p: 'huevo', t: 25,
+    i: { mote: 150, huevo: 1.5, cblanca: 0.25, leche: 30, mantequilla: 10, achiote: 3, cilantro: 0.1, queso: 30, sal: 2 },
+    s: ['Calienta el mote cocido.',
+        'Sofríe la cebolla blanca con mantequilla y achiote; agrega el mote.',
+        'Añade los huevos batidos con la leche y mezcla hasta que cuajen.',
+        'Termina con queso y cilantro.'] },
+  { id: 'quesadillas', n: 'Quesadillas de queso y vegetales', p: 'vegetal', t: 20,
+    i: { tortilla: 2, mozzarella: 50, pimiento: 0.25, cebolla: 20, champi: 30, aceite: 5, aguacate: 0.25, sal: 1 },
+    s: ['Saltea pimiento, cebolla y champiñones.',
+        'Rellena las tortillas con queso y vegetales.',
+        'Dóralas en sartén 2 min por lado.',
+        'Sirve con aguacate.'] },
+  { id: 'brocoli-gratinado', n: 'Brócoli y papa gratinados', p: 'vegetal', t: 45,
+    i: { brocoli: 0.3, papa: 200, leche: 80, mantequilla: 10, harina: 10, mozzarella: 40, sal: 3 },
+    s: ['Cocina la papa en rodajas y el brócoli en ramitos 5 min.',
+        'Haz una salsa blanca: mantequilla, harina y leche, removiendo hasta espesar.',
+        'Pon papa y brócoli en una fuente, cubre con la salsa y el queso.',
+        'Gratina a 200 °C por 15 min.'] },
+  { id: 'sopa-lenteja', n: 'Sopa de lenteja', p: 'vegetal', t: 45,
+    i: { lenteja: 60, papa: 100, zanahoria: 30, cebolla: 30, tomate: 30, ajo: 1, comino: 1, cilantro: 0.1, aceite: 5, sal: 3 },
+    s: ['Haz un refrito de cebolla, tomate, ajo y comino.',
+        'Agrega la lenteja y agua (1,5 litros); cocina 20 min.',
+        'Suma papa y zanahoria en cubos; cocina 15 min.',
+        'Termina con cilantro.'] },
+  { id: 'espagueti-champi', n: 'Espagueti con champiñones y crema', p: 'vegetal', t: 25,
+    i: { fideo: 110, champi: 70, crema: 50, ajo: 1, cebolla: 20, mantequilla: 10, sal: 3 },
+    s: ['Cocina el fideo en agua con sal.',
+        'Saltea cebolla, ajo y champiñones en mantequilla.',
+        'Agrega la crema y cocina 3 min.',
+        'Mezcla con el fideo.'] },
+  { id: 'huevos-rancheros', c: ['desayuno', 'almuerzo', 'cena'], n: 'Huevos rancheros con fréjol', p: 'huevo', t: 40,
+    i: { huevo: 2, frejol: 50, tomate: 80, cebolla: 30, pimiento: 0.2, tortilla: 2, aguacate: 0.25, comino: 1, aceite: 10, sal: 2 },
+    s: ['Cocina el fréjol (remojado) y aplástalo con comino y sal.',
+        'Haz una salsa con tomate, cebolla y pimiento picados.',
+        'Fríe los huevos.',
+        'Sirve sobre tortillas calientes con fréjol, salsa y aguacate.'] },
+
+  // ---------- DESAYUNOS ----------
+  { id: 'd-revueltos', c: ['desayuno'], n: 'Huevos revueltos con pan y café con leche', p: 'huevo', t: 10,
+    i: { huevo: 2, pan: 2, mantequilla: 5, leche: 150, cafe: 3, azucar: 8, sal: 1 },
+    s: ['Bate los huevos con sal y una cucharada de leche.',
+        'Cocínalos a fuego bajo con la mantequilla, moviendo hasta que cuajen.',
+        'Calienta el resto de la leche y prepara el café.',
+        'Sirve con pan.'] },
+  { id: 'd-avena-guineo', c: ['desayuno'], n: 'Avena con leche, guineo y canela', p: 'vegetal', t: 10,
+    i: { avena: 40, leche: 200, guineo: 0.5, canela: 0.5, azucar: 10 },
+    s: ['Hierve la leche con la canela.',
+        'Agrega la avena y cocina 5 min removiendo.',
+        'Endulza al gusto.',
+        'Sirve con rodajas de guineo.'] },
+  { id: 'd-batido', c: ['desayuno'], n: 'Batido de guineo con avena y pan', p: 'vegetal', t: 5,
+    i: { leche: 250, guineo: 1, avena: 20, azucar: 8, pan: 1, mantequilla: 5 },
+    s: ['Licúa la leche fría con el guineo, la avena y el azúcar.',
+        'Sirve con pan con mantequilla.'] },
+  { id: 'd-yogur-granola', c: ['desayuno'], n: 'Yogur con granola y fruta', p: 'vegetal', t: 5,
+    i: { yogur: 200, granola: 40, guineo: 0.5, papaya: 100 },
+    s: ['Pica el guineo y la papaya.',
+        'Sirve el yogur con la fruta y la granola encima.'] },
+  { id: 'd-pan-huevo-jugo', c: ['desayuno'], n: 'Pan con huevo frito, queso y jugo de naranja', p: 'huevo', t: 10,
+    i: { pan: 2, huevo: 1, queso: 30, naranja: 2, aceite: 5, sal: 1 },
+    s: ['Exprime las naranjas para el jugo.',
+        'Fríe el huevo.',
+        'Abre el pan y rellénalo con el huevo y el queso.'] },
+  { id: 'd-sanduche', c: ['desayuno'], n: 'Sánduche de jamón y queso con café con leche', p: 'cerdo', t: 10,
+    i: { pan: 2, jamon: 30, mozzarella: 30, mantequilla: 5, leche: 150, cafe: 3, azucar: 8 },
+    s: ['Arma el pan con jamón y queso.',
+        'Tuéstalo en sartén con un poco de mantequilla hasta que el queso se derrita.',
+        'Sirve con café con leche.'] },
+  { id: 'd-ensalada-frutas', c: ['desayuno'], n: 'Ensalada de frutas con yogur', p: 'vegetal', t: 10,
+    i: { papaya: 120, guineo: 0.5, naranja: 1, yogur: 150, granola: 20 },
+    s: ['Pica la papaya, el guineo y la naranja en cubos.',
+        'Mezcla con el yogur.',
+        'Termina con granola.'] },
+  { id: 'd-panqueques', c: ['desayuno'], n: 'Panqueques de avena y guineo', p: 'huevo', t: 20,
+    i: { avena: 40, guineo: 1, huevo: 1, leche: 50, aceite: 5, mermelada: 20 },
+    s: ['Licúa la avena, el guineo, el huevo y la leche.',
+        'Cocina porciones de la mezcla en sartén con poco aceite, 2 min por lado.',
+        'Sirve con mermelada.'] },
+  { id: 'd-pan-mermelada', c: ['desayuno'], n: 'Pan con queso, mermelada y café con leche', p: 'vegetal', t: 5,
+    i: { pan: 2, queso: 40, mermelada: 20, leche: 150, cafe: 3, azucar: 8 },
+    s: ['Calienta la leche y prepara el café.',
+        'Sirve el pan con queso y mermelada.'] },
+  { id: 'd-huevos-tibios', c: ['desayuno'], n: 'Huevos tibios con pan y jugo de papaya', p: 'huevo', t: 10,
+    i: { huevo: 2, pan: 2, papaya: 150, azucar: 8, sal: 1 },
+    s: ['Cocina los huevos 4 min en agua hirviendo.',
+        'Licúa la papaya con agua fría y azúcar.',
+        'Sirve los huevos con sal y pan.'] },
+  { id: 'd-muchines', c: ['desayuno'], n: 'Muchines de yuca con queso y café', p: 'vegetal', t: 40,
+    i: { yuca: 200, queso: 40, huevo: 0.5, aceite: 20, cafe: 3, azucar: 8, sal: 2 },
+    s: ['Cocina la yuca en agua con sal hasta que esté suave y aplástala.',
+        'Mézclala con el huevo y forma bolitas rellenas de queso.',
+        'Fríelas hasta que doren.',
+        'Sirve con café.'] },
+  { id: 'd-maduro-queso', c: ['desayuno'], n: 'Maduro asado con queso y café con leche', p: 'vegetal', t: 25,
+    i: { maduro: 1, queso: 50, mantequilla: 5, leche: 150, cafe: 3, azucar: 8 },
+    s: ['Asa el maduro con cáscara en el horno o sartén 20 min, o pélalo y dóralo con mantequilla.',
+        'Ábrelo y rellénalo con el queso.',
+        'Sirve con café con leche.'] },
+];
+
+</script>
+<script>
+// Menú Semanal — lógica de la app (todo local, se guarda en localStorage)
+'use strict';
+
+const DIAS = ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'];
+const DELIVERY = { desayuno: 4, almuerzo: 7, cena: 7 }; // USD aprox. por persona pidiendo a domicilio
+const COMIDAS = { desayuno: 'Desayuno', almuerzo: 'Almuerzo', cena: 'Cena' };
+const tipos = (r) => r.c || ['almuerzo', 'cena'];
+const LS = 'menuSemanal.v1';
+const $ = (s) => document.querySelector(s);
+const R = Object.fromEntries(RECETAS.map((r) => [r.id, r]));
+
+// ---------- Estado ----------
+const DEFAULT = {
+  settings: { store: 'tia', budget: 40, people: 2, days: 5, comidas: ['cena'], maxTime: 999, evitar: [], alerg: [] },
+  plan: [],          // [{ d: 0..6, m: 'almuerzo'|'cena', r: recetaId, lock: bool }]
+  have: {},          // ingrediente -> true/false (explícito); si falta, despensa = true
+  prices: {},        // store -> { ingrediente: precio }
+  history: [],       // recetas de la semana anterior
+};
+let st = load();
+
+function load() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(LS));
+    if (raw) {
+      const out = { ...DEFAULT, ...raw, settings: { ...DEFAULT.settings, ...raw.settings } };
+      const old = out.settings.meals; // versión anterior: 'cena' | 'almuerzo' | 'ambas'
+      if (old) { if (!raw.settings.comidas) out.settings.comidas = old === 'ambas' ? ['almuerzo', 'cena'] : [old]; delete out.settings.meals; }
+      return out;
+    }
+  } catch (e) { /* ignore */ }
+  return structuredClone(DEFAULT);
+}
+const save = () => { try { localStorage.setItem(LS, JSON.stringify(st)); } catch (e) { /* sin almacenamiento: funciona igual, sin guardar */ } };
+
+// ---------- Precios y costos ----------
+function price(id) {
+  const o = st.prices[st.settings.store];
+  if (o && o[id] != null) return o[id];
+  return round2(INGREDIENTES[id].pr * SUPERMERCADOS[st.settings.store].f);
+}
+const round2 = (n) => Math.round(n * 100) / 100;
+const money = (n) => '$' + n.toFixed(2);
+
+function costPP(r) { // costo proporcional por persona
+  let c = 0;
+  for (const [id, q] of Object.entries(r.i)) c += (q / INGREDIENTES[id].pk) * price(id);
+  return c;
+}
+const isHave = (id) => (st.have[id] != null ? st.have[id] : !!INGREDIENTES[id].desp);
+
+function buildList(plan = st.plan) {
+  const need = {};
+  const n = st.settings.people;
+  for (const sl of plan) {
+    const r = R[sl.r]; if (!r) continue;
+    for (const [id, q] of Object.entries(r.i)) need[id] = (need[id] || 0) + q * n;
+  }
+  const items = Object.entries(need).map(([id, q]) => {
+    const ing = INGREDIENTES[id];
+    const packs = Math.max(1, Math.ceil(q / ing.pk - 0.03));
+    return { id, ing, q, packs, cost: packs * price(id) };
+  });
+  return items;
+}
+function listTotal(plan = st.plan) {
+  return buildList(plan).filter((it) => !isHave(it.id)).reduce((s, it) => s + it.cost, 0);
+}
+
+// ---------- Filtros ----------
+function allowed(r) {
+  const s = st.settings;
+  if (r.t > s.maxTime) return false;
+  if (s.evitar.includes(r.p)) return false;
+  if (s.evitar.includes('carne-todas') && Object.keys(r.i).some((id) => INGREDIENTES[id].m)) return false;
+  for (const id of Object.keys(r.i)) {
+    const a = INGREDIENTES[id].a || [];
+    if (a.some((x) => s.alerg.includes(x))) return false;
+  }
+  return true;
+}
+const candidates = (m) => RECETAS.filter((r) => allowed(r) && (!m || tipos(r).includes(m)));
+
+function slots() {
+  const s = st.settings; const out = [];
+  const ms = Object.keys(COMIDAS).filter((m) => s.comidas.includes(m));
+  for (let d = 0; d < s.days; d++) for (const m of ms) out.push({ d, m });
+  return out;
+}
+
+// ---------- Generación ----------
+const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+function pickFor(idx, plan, pool) {
+  const used = new Set(plan.filter((x, i) => i !== idx && x.r).map((x) => x.r));
+  const near = (k) => plan[k] && plan[k].m === plan[idx].m ? R[plan[k].r] : null;
+  const same = plan.map((x, k) => k).filter((k) => plan[k].m === plan[idx].m);
+  const pos = same.indexOf(idx);
+  const prev = near(same[pos - 1]), next = near(same[pos + 1]);
+  const sameDay = new Set(plan.filter((x, k) => k !== idx && x.d === plan[idx].d && x.r && x.m !== 'desayuno').map((x) => R[x.r].p));
+  const okDay = (r) => plan[idx].m === 'desayuno' || r.p === 'vegetal' || !sameDay.has(r.p);
+  const hist = new Set(st.history);
+  const tiers = [
+    (r) => !used.has(r.id) && !hist.has(r.id) && r.p !== prev?.p && r.p !== next?.p && okDay(r),
+    (r) => !used.has(r.id) && r.p !== prev?.p && r.p !== next?.p && okDay(r),
+    (r) => !used.has(r.id) && okDay(r),
+    (r) => !used.has(r.id),
+    () => true,
+  ];
+  for (const t of tiers) { const c = pool.filter(t); if (c.length) return c[Math.floor(Math.random() * c.length)].id; }
+  return null;
+}
+
+function generate() {
+  const pools = {};
+  for (const m of st.settings.comidas) {
+    pools[m] = shuffle(candidates(m));
+    if (!pools[m].length) { toast(`Ninguna receta de ${COMIDAS[m].toLowerCase()} cumple tus filtros. Quita alguno.`); return; }
+  }
+  const old = st.plan;
+  if (old.length) st.history = old.map((x) => x.r);
+  const plan = slots().map((s) => {
+    const prev = old.find((o) => o.d === s.d && o.m === s.m && o.lock && R[o.r]);
+    return prev ? { ...prev } : { ...s, r: null, lock: false };
+  });
+  plan.forEach((sl, i) => { if (!sl.r) sl.r = pickFor(i, plan, pools[sl.m]); });
+  st.plan = plan;
+  fit(true);
+  save(); render();
+}
+
+// Cambia los platos más caros por otros más baratos hasta caber en el presupuesto
+function fit(silent) {
+  const budget = st.settings.budget;
+  let guard = 0;
+  while (listTotal() > budget && guard++ < 80) {
+    const used = new Set(st.plan.map((x) => x.r));
+    const order = st.plan.map((sl, i) => ({ i, c: costPP(R[sl.r]) }))
+      .filter((o) => !st.plan[o.i].lock).sort((a, b) => b.c - a.c);
+    let swapped = false;
+    for (const o of order) {
+      const cur = o.c;
+      const cheaper = candidates(st.plan[o.i].m).filter((r) => !used.has(r.id) && costPP(r) < cur * 0.92)
+        .sort((a, b) => costPP(a) - costPP(b)).slice(0, 4);
+      if (cheaper.length) {
+        st.plan[o.i].r = cheaper[Math.floor(Math.random() * cheaper.length)].id;
+        swapped = true; break;
+      }
+    }
+    if (!swapped) break;
+  }
+  if (!silent) { save(); render(); toast(listTotal() <= budget ? 'Listo: tu menú cabe en el presupuesto.' : 'No se pudo bajar más con tus filtros.'); }
+}
+
+const foto = (id, cls = '') => FOTOS[id]
+  ? `<div class="ph ${cls}" style="background-image:url('${FOTOS[id]}')" data-open="${id}"></div>`
+  : `<div class="ph ${cls}" data-open="${id}">🍽</div>`;
+
+// ---------- Render: menú ----------
+function renderCfgSum() {
+  const s = st.settings;
+  const el = document.getElementById('cfgSum'); if (!el) return;
+  el.textContent = `${SUPERMERCADOS[s.store].n} · ${money(s.budget)} · ${s.people} ${s.people === 1 ? 'persona' : 'personas'} · ${s.comidas.map((m) => COMIDAS[m]).join(', ')}`;
+}
+function render() {
+  renderCfgSum();
+  $('#storeLabel').textContent = 'Precios de ' + SUPERMERCADOS[st.settings.store].n + ' (estimados)';
+  renderSummary(); renderDays(); renderList(); renderRecetas(); renderPrecios();
+}
+
+function renderSummary() {
+  const s = st.settings;
+  const total = listTotal();
+  const plates = st.plan.length * s.people;
+  const over = total > s.budget;
+  const delivery = st.plan.reduce((a, sl) => a + DELIVERY[sl.m], 0) * s.people;
+  $('#summary').innerHTML = `
+    <div><div class="k">Lista de compras</div><div class="v ${st.plan.length ? (over ? 'bad' : 'ok') : ''}">${money(total)}</div></div>
+    <div><div class="k">Presupuesto</div><div class="v">${money(s.budget)}</div></div>
+    <div><div class="k">Por persona y plato</div><div class="v">${plates ? money(total / plates) : '—'}</div></div>
+    <div><div class="k">Ahorro vs. delivery</div><div class="v ok">${plates ? money(Math.max(0, delivery - total)) : '—'}</div></div>`;
+  const pct = s.budget ? Math.min(100, (total / s.budget) * 100) : 0;
+  $('#bar').classList.toggle('over', over);
+  $('#bar i').style.width = (st.plan.length ? pct : 0) + '%';
+  const nt = $('#notice');
+  if (!st.plan.length) nt.innerHTML = '';
+  else if (over) nt.innerHTML = `<div class="notice warn">Te pasas por ${money(total - s.budget)}. Pulsa <b>Ajustar al presupuesto</b>, cambia platos a mano o marca en la lista lo que ya tienes.</div>`;
+  else nt.innerHTML = `<div class="notice">Te sobran ${money(s.budget - total)}. ${plates} platos en total (${s.people} ${s.people === 1 ? 'persona' : 'personas'}). Pidiendo a domicilio serían unos ${money(delivery)}.</div>`;
+}
+
+function renderDays() {
+  const el = $('#daysList');
+  if (!st.plan.length) {
+    el.innerHTML = `<div class="card empty"><div class="big">🍲</div><p><b>Elige tu súper, tu presupuesto y pulsa “Crear mi menú”.</b></p><p>Te armo la semana con recetas que caben en lo que quieres gastar.</p></div>`;
+    return;
+  }
+  const byDay = {};
+  st.plan.forEach((sl, i) => { (byDay[sl.d] ||= []).push({ ...sl, i }); });
+  el.innerHTML = Object.keys(byDay).map((d) => `
+    <div class="card day">
+      <div><div class="dn">${DIAS[d]}</div></div>
+      <div>${byDay[d].map((sl) => mealHTML(sl)).join('')}</div>
+    </div>`).join('');
+}
+
+function mealHTML(sl) {
+  const r = R[sl.r];
+  const showMeal = st.settings.comidas.length > 1;
+  return `<div class="meal">
+    <div class="info">${foto(r.id)}<div>
+      ${showMeal ? `<div class="ml">${COMIDAS[sl.m]}</div>` : ''}
+      <div class="t" data-open="${r.id}">${r.n}</div>
+      <div class="meta"><span class="price">${money(costPP(r))} / persona</span><span>⏱ ${r.t} min</span><span class="tag">${PROTEINAS[r.p]}</span></div>
+    </div></div>
+    <div class="acts">
+      <button class="btn sm" data-swap="${sl.i}">Cambiar</button>
+      <button class="btn sm lock ${sl.lock ? 'on' : ''}" data-lock="${sl.i}" title="Fijar: no cambia al regenerar ni al ajustar">${sl.lock ? 'Fijado' : 'Fijar'}</button>
+    </div>
+  </div>`;
+}
+
+// ---------- Render: lista ----------
+function renderList() {
+  const el = $('#listCard');
+  if (!st.plan.length) { el.innerHTML = `<div class="empty">Primero crea tu menú.</div>`; return; }
+  const items = buildList();
+  const total = items.filter((it) => !isHave(it.id)).reduce((s, it) => s + it.cost, 0);
+  el.innerHTML = `<div class="pad">${SECCIONES.map((sec) => {
+    const its = items.filter((it) => it.ing.s === sec).sort((a, b) => a.ing.n.localeCompare(b.ing.n));
+    if (!its.length) return '';
+    return `<div class="sec"><h3>${sec}</h3>${its.map((it) => `
+      <label class="item ${isHave(it.id) ? 'have' : ''}">
+        <input type="checkbox" data-have="${it.id}" ${isHave(it.id) ? 'checked' : ''}>
+        <div><div class="nm">${it.ing.n}</div><div class="sub">usas ${fmtNeed(it.ing, it.q)}</div></div>
+        <div class="q">${fmtPacks(it.ing, it.packs)}</div>
+        <div class="pp">${money(it.cost)}</div>
+      </label>`).join('')}</div>`;
+  }).join('')}</div>
+  <div class="listtotal"><span>Total a comprar · ${SUPERMERCADOS[st.settings.store].n}</span><span>${money(total)}</span></div>`;
+}
+
+function fmtPacks(ing, n) {
+  if (ing.pl === 'lb') return `${n} lb`;
+  if (ing.pl === 'u') return `${n} u`;
+  if (ing.pl === 'atado') return `${n} ${n === 1 ? 'atado' : 'atados'}`;
+  return `${n} × ${ing.pl}`;
+}
+function fmtNeed(ing, q) {
+  if (ing.u === 'g') return q >= 1000 ? `${(q / 1000).toFixed(1).replace('.0', '')} kg` : `${Math.round(q)} g`;
+  if (ing.u === 'ml') return q >= 1000 ? `${(q / 1000).toFixed(1).replace('.0', '')} litros` : `${Math.round(q)} ml`;
+  return ing.ru === 'u' ? `${qtyU(q, 'u')} u`.replace('un poco u', 'un poco') : qtyU(q, ing.ru);
+}
+
+// ---------- Recetas ----------
+function qtyU(n, ru) { return n < 0.2 ? 'un poco' : `${frac(n)} ${unitName(ru, n)}`.trim(); }
+function frac(n) {
+    const w = Math.floor(n); const r = n - w;
+  const q = r < 0.125 ? '' : r < 0.375 ? '¼' : r < 0.625 ? '½' : r < 0.875 ? '¾' : '';
+  const ww = r >= 0.875 ? w + 1 : w;
+  return (ww ? ww + (q ? ' ' : '') : '') + q || '¼';
+}
+function unitName(ru, n) {
+  if (!ru || ru === 'u') return '';
+  const pl = n > 1.1;
+  return pl ? (ru === 'cda' ? 'cdas' : ru === 'cdta' ? 'cdtas' : ru + 's') : ru;
+}
+function fmtRecipeQty(ing, q) {
+  if (ing.ru === 'gusto') return 'al gusto';
+  if (ing.rf) return qtyU(q / ing.rf, ing.ru);
+  if (ing.u === 'g' || ing.u === 'ml') {
+    const unit = ing.u === 'g' ? 'g' : 'ml';
+    if (q >= 1000) return `${(q / 1000).toFixed(1).replace('.0', '')} ${ing.u === 'g' ? 'kg' : 'litros'}`;
+    return `${q < 50 ? Math.round(q / 5) * 5 || Math.round(q) : Math.round(q / 10) * 10} ${unit}`;
+  }
+  return qtyU(q, ing.ru);
+}
+
+function openRecipe(id) {
+  const r = R[id]; const n = st.settings.people;
+  const opts = st.plan.map((sl, i) => `<option value="${i}">${DIAS[sl.d]}${st.settings.comidas.length > 1 ? ' · ' + COMIDAS[sl.m] : ''} (hoy: ${R[sl.r].n})</option>`).join('');
+  const bad = !allowed(r);
+  openModal(`${FOTOS[r.id] ? `<div class="ph hero" style="background-image:url('${FOTOS[r.id]}')"></div>` : ''}
+    <div class="hd"><div><h2>${r.n}</h2>
+      <div class="meta"><span class="price">${money(costPP(r))} / persona</span><span>⏱ ${r.t} min</span><span class="tag">${PROTEINAS[r.p]}</span>${alergTags(r)}</div></div>
+      <button class="x" data-close>×</button></div>
+    <div class="bd">
+      ${bad ? `<div class="notice warn" style="margin:0 0 12px">No cumple tus filtros actuales (proteína, alérgenos o tiempo).</div>` : ''}
+      <h3 style="margin-top:0">Ingredientes para ${n} ${n === 1 ? 'persona' : 'personas'}</h3>
+      ${Object.entries(r.i).map(([iid, q]) => `<div class="ing"><span>${INGREDIENTES[iid].n}</span><span>${fmtRecipeQty(INGREDIENTES[iid], q * n)}</span></div>`).join('')}
+      <h3>Preparación</h3>
+      <ol class="steps">${r.s.map((x) => `<li>${x}</li>`).join('')}</ol>
+      ${st.plan.length ? `<h3>Poner en el menú</h3><div class="toolbar" style="margin:0"><select id="putSlot" style="max-width:340px">${opts}</select><button class="btn primary sm" data-put="${r.id}">Poner</button></div>` : ''}
+    </div>`);
+}
+function alergTags(r) {
+  const a = new Set(Object.keys(r.i).flatMap((id) => INGREDIENTES[id].a || []));
+  return [...a].map((x) => `<span class="tag">${ALERGENOS[x]}</span>`).join('');
+}
+
+function openSwap(i) {
+  const sl = st.plan[i]; const cur = R[sl.r]; const curC = costPP(cur);
+  const used = new Set(st.plan.map((x) => x.r));
+  const base = listTotal();
+  const alts = candidates(sl.m).filter((r) => !used.has(r.id)).map((r) => {
+    const p = st.plan.map((x, j) => (j === i ? { ...x, r: r.id } : x));
+    return { r, c: costPP(r), d: listTotal(p) - base };
+  }).sort((a, b) => a.d - b.d);
+  openModal(`
+    <div class="hd"><div><h2>Cambiar ${DIAS[sl.d]}${st.settings.comidas.length > 1 ? ' · ' + COMIDAS[sl.m] : ''}</h2>
+      <div class="sub">Ahora: ${cur.n} · ${money(curC)} / persona. La diferencia es sobre el total de la lista.</div></div>
+      <button class="x" data-close>×</button></div>
+    <div class="bd">
+      <input type="text" id="swapQ" placeholder="Buscar…" style="margin-bottom:12px">
+      <div id="swapList">${alts.map((a) => `
+        <div class="alt" data-pick="${a.r.id}" data-slot="${i}" data-name="${a.r.n.toLowerCase()}">
+          <div><div style="font-weight:700">${a.r.n}</div><div class="meta"><span>${money(a.c)} / persona</span><span>⏱ ${a.r.t} min</span><span class="tag">${PROTEINAS[a.r.p]}</span></div></div>
+          <div class="delta ${a.d <= 0 ? 'down' : 'up'}">${a.d <= 0 ? '−' : '+'}${money(Math.abs(a.d))}</div>
+        </div>`).join('') || '<div class="empty">No hay otras recetas con tus filtros.</div>'}</div>
+    </div>`);
+  $('#swapQ').addEventListener('input', (e) => {
+    const q = e.target.value.toLowerCase();
+    document.querySelectorAll('#swapList .alt').forEach((x) => x.classList.toggle('hidden', !x.dataset.name.includes(q)));
+  });
+}
+
+function renderRecetas() {
+  const q = ($('#rq').value || '').toLowerCase();
+  const p = $('#rp').value;
+  const list = RECETAS.filter((r) => (!p || r.p === p) &&
+    (!q || r.n.toLowerCase().includes(q) || Object.keys(r.i).some((id) => INGREDIENTES[id].n.toLowerCase().includes(q))))
+    .sort((a, b) => costPP(a) - costPP(b));
+  $('#rcount').textContent = `${list.length} recetas · ordenadas de más barata a más cara`;
+  $('#rgrid').innerHTML = list.map((r) => `
+    <div class="card rcard" data-open="${r.id}">${foto(r.id)}<div class="rb">
+      <div class="t">${r.n}</div>
+      <div class="meta"><span class="price">${money(costPP(r))} / persona</span><span>⏱ ${r.t} min</span><span class="tag">${PROTEINAS[r.p]}</span>${tipos(r).includes('desayuno') ? '<span class="tag">Desayuno</span>' : ''}</div>
+    </div></div>`).join('');
+}
+
+// ---------- Precios ----------
+function renderPrecios() {
+  const q = ($('#pq').value || '').toLowerCase();
+  const o = st.prices[st.settings.store] || {};
+  const rows = Object.entries(INGREDIENTES).filter(([, i]) => !q || i.n.toLowerCase().includes(q))
+    .sort((a, b) => SECCIONES.indexOf(a[1].s) - SECCIONES.indexOf(b[1].s) || a[1].n.localeCompare(b[1].n));
+  $('#ptable').innerHTML = `<tr><th>Ingrediente</th><th>Sección</th><th>Se vende por</th><th>Precio ${SUPERMERCADOS[st.settings.store].n}</th></tr>` +
+    rows.map(([id, i]) => `<tr><td>${i.n}</td><td class="sub">${i.s}</td><td>${i.pl}</td>
+      <td class="${o[id] != null ? 'mod' : ''}">$ <input type="number" step="0.01" min="0" data-price="${id}" value="${price(id).toFixed(2)}"></td></tr>`).join('');
+}
+
+// ---------- Modal / toast ----------
+function openModal(html) { $('#modal').innerHTML = html; $('#modalBg').classList.add('open'); }
+function closeModal() { $('#modalBg').classList.remove('open'); }
+let tt; function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => t.classList.remove('show'), 2600); }
+
+// ---------- Texto de la lista ----------
+function listText() {
+  const items = buildList().filter((it) => !isHave(it.id));
+  let out = `🛒 Lista de compras · ${SUPERMERCADOS[st.settings.store].n}\n`;
+  for (const sec of SECCIONES) {
+    const its = items.filter((it) => it.ing.s === sec);
+    if (!its.length) continue;
+    out += `\n${sec.toUpperCase()}\n` + its.map((it) => `• ${it.ing.n} — ${fmtPacks(it.ing, it.packs)} (${money(it.cost)})`).join('\n') + '\n';
+  }
+  out += `\nTOTAL: ${money(items.reduce((s, it) => s + it.cost, 0))}\n\n🍽 Menú:\n` +
+    st.plan.map((sl) => `${DIAS[sl.d]}${st.settings.comidas.length > 1 ? ' (' + COMIDAS[sl.m] + ')' : ''}: ${R[sl.r].n}`).join('\n');
+  return out;
+}
+
+// ---------- Inicialización y eventos ----------
+function initForm() {
+  const s = st.settings;
+  $('#store').innerHTML = Object.entries(SUPERMERCADOS).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('');
+  $('#store').value = s.store; $('#budget').value = s.budget; $('#people').value = s.people;
+  $('#days').value = s.days; $('#maxTime').value = s.maxTime;
+  const ev = { ...PROTEINAS }; delete ev.vegetal; delete ev.huevo; ev['carne-todas'] = 'Soy vegetariano';
+  $('#evitar').innerHTML = Object.entries(ev).map(([k, v]) => `<label class="chip ${s.evitar.includes(k) ? 'on' : ''}"><input type="checkbox" value="${k}" ${s.evitar.includes(k) ? 'checked' : ''}>${v}</label>`).join('');
+  $('#alerg').innerHTML = Object.entries(ALERGENOS).map(([k, v]) => `<label class="chip ${s.alerg.includes(k) ? 'on' : ''}"><input type="checkbox" value="${k}" ${s.alerg.includes(k) ? 'checked' : ''}>${v}</label>`).join('');
+  $('#comidas').innerHTML = Object.entries(COMIDAS).map(([k, v]) => `<label class="chip pos ${s.comidas.includes(k) ? 'on' : ''}"><input type="checkbox" value="${k}" ${s.comidas.includes(k) ? 'checked' : ''}>${v}</label>`).join('');
+  $('#rp').innerHTML = '<option value="">Todas las proteínas</option>' + Object.entries(PROTEINAS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+}
+
+function readForm() {
+  const s = st.settings;
+  s.store = $('#store').value;
+  s.budget = Math.max(1, parseFloat($('#budget').value) || 0);
+  s.people = Math.min(12, Math.max(1, parseInt($('#people').value, 10) || 1));
+  s.maxTime = parseInt($('#maxTime').value, 10);
+  s.evitar = [...document.querySelectorAll('#evitar input:checked')].map((x) => x.value);
+  s.alerg = [...document.querySelectorAll('#alerg input:checked')].map((x) => x.value);
+  const days = parseInt($('#days').value, 10);
+  let comidas = [...document.querySelectorAll('#comidas input:checked')].map((x) => x.value);
+  if (!comidas.length) { comidas = ['cena']; document.querySelector('#comidas input[value=cena]').checked = true; document.querySelector('#comidas input[value=cena]').parentElement.classList.add('on'); toast('Elige al menos una comida.'); }
+  const shapeChanged = days !== s.days || comidas.join() !== s.comidas.join();
+  s.days = days; s.comidas = comidas;
+  return shapeChanged;
+}
+
+document.addEventListener('change', (e) => {
+  const t = e.target;
+  if (t.closest('aside')) {
+    if (t.closest('.chip')) t.closest('.chip').classList.toggle('on', t.checked);
+    const shape = readForm(); save();
+    if (shape && st.plan.length) { generate(); return; }
+    render();
+  }
+  if (t.dataset.have) { st.have[t.dataset.have] = t.checked; save(); render(); }
+  if (t.dataset.price) {
+    const v = parseFloat(t.value);
+    if (!isNaN(v) && v >= 0) { (st.prices[st.settings.store] ||= {})[t.dataset.price] = round2(v); save(); render(); toast('Precio guardado'); }
+  }
+});
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-open],[data-swap],[data-lock],[data-pick],[data-put],[data-close],[data-tab]');
+  if (!t) { if (e.target === $('#modalBg')) closeModal(); return; }
+  if (t.dataset.tab) {
+    document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === t));
+    ['menu', 'lista', 'recetas', 'precios'].forEach((v) => $('#view-' + v).classList.toggle('hidden', v !== t.dataset.tab));
+    window.scrollTo(0, 0);
+  }
+  if (t.dataset.open) openRecipe(t.dataset.open);
+  if (t.dataset.swap) openSwap(+t.dataset.swap);
+  if (t.dataset.lock) { const sl = st.plan[+t.dataset.lock]; sl.lock = !sl.lock; save(); render(); }
+  if (t.dataset.pick) { st.plan[+t.dataset.slot].r = t.dataset.pick; save(); closeModal(); render(); toast('Plato cambiado. La lista ya se actualizó.'); }
+  if (t.dataset.put) { const i = +$('#putSlot').value; st.plan[i].r = t.dataset.put; st.plan[i].lock = true; save(); closeModal(); render(); toast('Puesto en el menú y fijado.'); }
+  if (t.dataset.close != null) closeModal();
+});
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeModal(); });
+
+$('#gen').addEventListener('click', () => { readForm(); generate(); if (window.innerWidth <= 640) { $('#cfg').open = false; $('#summary').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+$('#fit').addEventListener('click', () => { if (!st.plan.length) return generate(); fit(false); });
+$('#rq').addEventListener('input', renderRecetas);
+$('#rp').addEventListener('change', renderRecetas);
+$('#pq').addEventListener('input', renderPrecios);
+$('#resetHave').addEventListener('click', () => {
+  st.have = Object.fromEntries(Object.keys(INGREDIENTES).map((id) => [id, false])); save(); render();
+});
+$('#resetPrices').addEventListener('click', () => { delete st.prices[st.settings.store]; save(); render(); toast('Precios restablecidos'); });
+$('#copyList').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(listText()); toast('Lista copiada: pégala en WhatsApp o Notas.'); }
+  catch { toast('No se pudo copiar.'); }
+});
+$('#shareList').addEventListener('click', async () => {
+  if (navigator.share) { try { await navigator.share({ title: 'Lista de compras', text: listText() }); } catch { /* cancelado */ } }
+  else { try { await navigator.clipboard.writeText(listText()); toast('Tu navegador no comparte directo: la copié al portapapeles.'); } catch { toast('No se pudo compartir.'); } }
+});
+
+initForm();
+if (st.plan.length && window.innerWidth <= 640) $('#cfg').open = false;
+render();
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js');
+
+</script>
+</body>
+</html>
