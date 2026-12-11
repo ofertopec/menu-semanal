@@ -56,8 +56,6 @@
  "e-mixta": "e-mixta/1",
  "h-yogur-avena": "f-yogur-fruta/3",
  "h-queso-tomate": "h-queso-tomate/0",
- "h-pollo-desmechado": "h-pollo-desmechado/2",
- "h-atun-tomate": "h-atun-tomate/3",
  "f-guineo": "f-guineo/1",
  "f-manzana": "f-manzana/0",
  "f-papaya": "f-papaya/0",
@@ -76,6 +74,11 @@
  "p-tilapia-sudado": "p-tilapia-sudado/0",
  "p-tilapia-horno": "p-tilapia-horno/2",
  "p-atun-salteado": "p-atun-salteado/3",
- "h-atun-aguacate": "h-atun-aguacate/2",
- "h-carne-desayuno": "h-carne-desayuno/2"
+ "b-majado": "b-majado/3",
+ "b-tortilla-verde": "b-tortilla-verde/3",
+ "b-bolon": "b-bolon/0",
+ "h-tigrillo": "h-tigrillo/0",
+ "p-ceviche-camaron": "p-ceviche-camaron/0",
+ "p-ceviche-pescado": "p-ceviche-pescado/1",
+ "c-canguil": "c-canguil/1"
 }
