@@ -129,7 +129,7 @@
   details summary::-webkit-details-marker { display: none; }
   details summary h2 { margin: 0; }
   details[open] summary { margin-bottom: 4px; }
-  details:not([open]) summary::after { content: 'Editar ›'; color: var(--accent); font-weight: 700; font-size: 14px; }
+  details:not([open]):not(.guia):not(.leer) summary::after { content: 'Editar ›'; color: var(--accent); font-weight: 700; font-size: 14px; }
   details[open] #cfgSum { display: none; }
   @media (max-width: 640px) {
     body { font-size: 16px; -webkit-tap-highlight-color: transparent; }
@@ -172,6 +172,20 @@
   .meal .info > .ph { flex: none; }
   .meal .info { flex: 1; }
   .hidden { display: none !important; }
+  details.guia { margin: -2px 0 6px 36px; font-size: 13px; }
+  details.guia > summary { color: var(--accent); font-weight: 700; cursor: pointer; padding: 2px 0; list-style: none; display: inline; }
+  details.guia > summary::-webkit-details-marker { display: none; }
+  details.guia[open] > summary { display: block; margin-bottom: 6px; }
+  .gbox { background: #faf9f5; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .gbox .tip { margin-bottom: 6px; }
+  .prod { padding: 7px 0; border-top: 1px dashed var(--line); }
+  .prod .pn { font-weight: 700; } .prod.best .pn::before { content: '★ '; color: var(--accent); }
+  .prod.bad .pn { color: var(--muted); text-decoration: line-through; }
+  .sem { display: inline-flex; gap: 4px; flex-wrap: wrap; margin: 3px 0; }
+  .sem span { font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 99px; color: #fff; }
+  .sem .b { background: #3b9b55; } .sem .m { background: #d9a400; } .sem .a { background: #c8462b; }
+  .leer { margin-bottom: 14px; } .leer summary h2 { font-size: 16px; }
+  .leer ul { margin: 8px 0 0; padding-left: 18px; font-size: 14px; } .leer li { margin-bottom: 5px; }
   input[type=email], input[type=password] { width: 100%; padding: 9px 11px; border: 1px solid var(--line); border-radius: 10px; font: inherit; background: #fff; color: var(--ink); }
   body.onb > header, body.onb > main { display: none; }
   .onb { position: fixed; inset: 0; background: var(--bg); z-index: 40; overflow-y: auto; padding: calc(env(safe-area-inset-top) + 16px) 16px 40px; }
@@ -235,7 +249,7 @@
         <select id="store"></select>
         <div class="row2">
           <div><label class="f" id="budgetLbl">Presupuesto (USD)</label><input type="number" id="budget" min="5" step="1"></div>
-          <div><label class="f">Menú</label><select id="mode"><option value="casa">Uno para la casa</option><option value="cada">Uno por persona</option></select></div>
+          <div><label class="f">Personas</label><input type="text" id="peopleN" readonly></div>
         </div>
         <div class="row2">
           <div><label class="f">Días</label>
@@ -708,9 +722,13 @@ const ACT = {
 };
 const OBJ = { bajar: 'Bajar de peso', mantener: 'Mantener mi peso', musculo: 'Ganar músculo', sano: 'Solo comer más sano' };
 const SALUD = {
-  diabetes: 'Diabetes o azúcar alta', presion: 'Presión alta', colesterol: 'Colesterol o triglicéridos altos',
-  gastritis: 'Gastritis o colon irritable', acido: 'Ácido úrico alto', embarazo: 'Embarazo', lactancia: 'Dando de lactar',
+  diabetes: 'Diabetes', resistencia: 'Resistencia a la insulina o prediabetes', sop: 'Ovario poliquístico (SOP)',
+  presion: 'Presión alta', colesterol: 'Colesterol alto', trigliceridos: 'Triglicéridos altos', higado: 'Hígado graso',
+  gastritis: 'Gastritis o reflujo', colon: 'Colon irritable', estrenimiento: 'Estreñimiento', acido: 'Ácido úrico alto (gota)',
+  anemia: 'Anemia', hipotiroidismo: 'Hipotiroidismo', renal: 'Enfermedad de los riñones', embarazo: 'Embarazo', lactancia: 'Dando de lactar',
 };
+// Condiciones en las que conviene cuidar el azúcar y los carbohidratos (factor sobre la porción de carbohidrato)
+const CARBF = { diabetes: 0.8, resistencia: 0.85, sop: 0.85, higado: 0.9, trigliceridos: 0.9 };
 const ALERG = { gluten: 'Gluten (celiaquía)', lacteos: 'Lácteos (lactosa)', pescado: 'Pescado', huevo: 'Huevo' };
 const NOGUSTA = {
   Proteínas: { pollo: ['Pollo', ['muslo', 'pierna', 'pechuga']], res: ['Carne de res', ['molida', 'pulpa', 'bistec']], cerdo: ['Cerdo', ['chuleta', 'cerdo']],
@@ -754,10 +772,19 @@ function nutOf(mem) {
   if (salud.includes('embarazo')) kcal += 300;
   if (salud.includes('lactancia')) kcal += 400;
   const pesoRef = imc > 30 ? 27 * h * h : mem.peso;
-  const gkg = mem.obj === 'musculo' ? 1.8 : (mem.obj === 'bajar' && adulto && !preg) ? 1.6 : 1.2;
+  let gkg = mem.obj === 'musculo' ? 1.8 : (mem.obj === 'bajar' && adulto && !preg) ? 1.6 : 1.2;
+  if (salud.includes('renal')) gkg = 0.8; // con riñones enfermos no se sube la proteína
   const prot = Math.min(pesoRef * gkg, pesoRef * 2);
   const imcTxt = imc < 18.5 ? 'bajo peso' : imc < 25 ? 'peso saludable' : imc < 30 ? 'sobrepeso' : 'obesidad';
   if (salud.includes('diabetes')) notas.push('Diabetes: porciones de carbohidrato más pequeñas, sin maduro ni puré, bebidas sin azúcar y fruta entera (no en jugo).');
+  if (salud.includes('resistencia') || salud.includes('sop')) notas.push((salud.includes('sop') ? 'Ovario poliquístico' : 'Resistencia a la insulina') + ': proteína y verduras en cada comida, carbohidrato en porción pequeña y preferible integral o menestra, sin maduro ni puré y sin bebidas azucaradas. Caminar 10–15 min después de comer ayuda mucho.');
+  if (salud.includes('higado')) notas.push('Hígado graso: nada frito, nada de azúcar ni gaseosas y menos harinas; bajar 5–10 % del peso mejora mucho el hígado.');
+  if (salud.includes('trigliceridos')) notas.push('Triglicéridos: nada frito, sin azúcar ni jugos, menos arroz y pan; pescado y menestras ayudan.');
+  if (salud.includes('colon')) notas.push('Colon irritable: sin col, brócoli ni fréjol (producen gases); come despacio y a la misma hora.');
+  if (salud.includes('estrenimiento')) notas.push('Estreñimiento: prefiere pan integral y avena, papaya y menestras; toma toda el agua del día.');
+  if (salud.includes('anemia')) notas.push('Anemia: carne de res y lenteja con algo de limón o tomate (la vitamina C ayuda a absorber el hierro); el té y el café, lejos de las comidas.');
+  if (salud.includes('hipotiroidismo')) notas.push('Hipotiroidismo: toma tu pastilla en ayunas, 30–60 min antes del desayuno y del café.');
+  if (salud.includes('renal')) notas.push('Riñones: proteína moderada (0,8 g por kilo), poca sal y sin enlatados salados. Este punto sí debe revisarlo tu médico o nefrólogo.');
   if (salud.includes('presion')) notas.push('Presión alta: sírvete antes de poner la sal final, sin queso salado y sin salero en la mesa (menos de 1 cucharadita de sal al día).');
   if (salud.includes('colesterol')) notas.push('Colesterol: nada frito, más pescado, menestras y verduras.');
   if (salud.includes('gastritis')) notas.push('Gastritis: sin frituras, sin café y sin cebolla cruda con limón; come a la misma hora y sin saltarte comidas.');
@@ -781,7 +808,10 @@ function dislikeHit(x, mem) {
 }
 function condHit(x, mem) {
   const s = mem.salud || [];
-  if (s.includes('diabetes') && x.gi) return 'diabetes';
+  if (s.some((c) => CARBF[c]) && x.gi) return 'azucar';
+  if ((s.includes('higado') || s.includes('trigliceridos')) && x.fr) return 'grasa';
+  if (s.includes('colon') && ['e-col', 'e-brocoli', 'c-arroz-frejol'].includes(x.id)) return 'colon';
+  if (s.includes('renal') && (x.sodio || ['p-atun-encebollado', 'h-atun-tomate'].includes(x.id))) return 'renal';
   if (s.includes('presion') && x.sodio) return 'presion';
   if (s.includes('colesterol') && x.fr) return 'colesterol';
   if (s.includes('gastritis') && (x.fr || ['d-cafe', 'd-cafe-negro', 'e-curtido', 'p-atun-encebollado'].includes(x.id))) return 'gastritis';
@@ -809,7 +839,7 @@ function mealNotes(sl) {
       if (d && !d.main) out.push(`A ${mem.nombre} no le gusta ${NOGUSTA_FLAT[d.key][0].toLowerCase()}: sepárale su porción antes de agregarlo o pónselo aparte.`);
     }
     if ((mem.salud || []).includes('presion')) out.push(`${mem.nombre} (presión alta): sírvele antes de poner la sal final.`);
-    if ((mem.salud || []).includes('diabetes') && sl.m === 'desayuno') out.push(`${mem.nombre} (diabetes): su bebida sin azúcar.`);
+    if ((mem.salud || []).some((c) => CARBF[c]) && sl.m === 'desayuno') out.push(`${mem.nombre}: su bebida sin azúcar.`);
   }
   return [...new Set(out)];
 }
@@ -851,7 +881,8 @@ function porc(mem, sl) {
   if (ck) {
     const cn = partNut(sl.x[ck]); const used = fixK + (pk ? r[pk] * partNut(sl.x[pk]).k : 0);
     let cf = Math.min(2, Math.max(0.4, (tk - used) / (cn.k || 1)));
-    if ((mem.salud || []).includes('diabetes')) cf = Math.min(cf * 0.8, 1.1);
+    const cfx = Math.min(1, ...(mem.salud || []).map((c) => CARBF[c] || 1));
+    if (cfx < 1) cf = Math.min(cf * cfx, cfx <= 0.8 ? 1.1 : 1.2);
     r[ck] = cf;
   }
   // si todavía faltan calorías, sube la proteína (sin pasarse del tope)
@@ -888,6 +919,7 @@ function normalize(raw = {}) {
   Object.assign(d, raw);
   d.settings = { ...DEFAULT.settings, ...(raw.settings || {}) };
   d.plans = { casa: [], ...(raw.plans || {}) };
+  d.mode = 'casa'; // siempre un solo menú y una sola compra; cambian las porciones
   d.members = raw.members || {}; d.have = raw.have || {}; d.prices = raw.prices || {}; d.history = raw.history || [];
   return attachPlan(d);
 }
@@ -1197,7 +1229,7 @@ function renderList() {
   if (!st.plan.length) { el.innerHTML = `<div class="empty">Primero crea tu menú.</div>`; return; }
   const items = currentList();
   const total = items.filter((it) => !isHave(it.id)).reduce((s, it) => s + it.cost, 0);
-  el.innerHTML = `<div class="pad">${SECCIONES.map((sec) => {
+  el.innerHTML = `<div class="pad">${LEER_HTML}${SECCIONES.map((sec) => {
     const its = items.filter((it) => it.ing.s === sec).sort((a, b) => a.ing.n.localeCompare(b.ing.n));
     if (!its.length) return '';
     return `<div class="sec"><h3>${sec}</h3>${its.map((it) => `
@@ -1206,9 +1238,71 @@ function renderList() {
         <div><div class="nm">${it.ing.n}</div><div class="sub">usas ${fmtNeed(it.ing, it.q)}</div></div>
         <div class="q">${fmtPacks(it.ing, it.packs)}</div>
         <div class="pp">${money(it.cost)}</div>
-      </label>`).join('')}</div>`;
+      </label>${guiaHTML(it.id)}`).join('')}</div>`;
   }).join('')}</div>
   <div class="listtotal"><span>Total a comprar · ${SUPERMERCADOS[st.settings.store].n}</span><span>${money(total)}</span></div>`;
+}
+
+// =====================================================================
+// Guía de compra sana
+// Semáforo nutricional del Ecuador (Reglamento Sanitario de Etiquetado, Acuerdo 5103, tabla 1), por 100 g / 100 ml:
+//   grasas: bajo ≤ 3 g · alto ≥ 20 g (líquidos ≤ 1,5 / ≥ 10)   azúcares: bajo ≤ 5 g · alto ≥ 15 g (líquidos ≤ 2,5 / ≥ 7,5)
+//   sal (sodio): bajo ≤ 120 mg · alto ≥ 600 mg
+// =====================================================================
+function semaforo(p, liq) {
+  const lv = (v, lo, hi) => (v == null ? null : v <= lo ? 'b' : v >= hi ? 'a' : 'm');
+  return { grasa: lv(p.grasa, liq ? 1.5 : 3, liq ? 10 : 20), azucar: lv(p.azucar, liq ? 2.5 : 5, liq ? 7.5 : 15), sal: lv(p.sodio, 120, 600) };
+}
+const SEMTXT = { b: 'BAJO', m: 'MEDIO', a: 'ALTO' };
+function semHTML(p, liq) {
+  const s = semaforo(p, liq);
+  return `<span class="sem">${[['grasa', 'grasa'], ['azucar', 'azúcar'], ['sal', 'sal']].filter(([k]) => s[k]).map(([k, n]) => `<span class="${s[k]}">${SEMTXT[s[k]]} en ${n}</span>`).join('')}</span>`;
+}
+const LEER_HTML = `<details class="card pad leer no-print"><summary><h2>Cómo elegir lo más sano en el súper</h2></summary><ul>
+  <li><b>Mira el semáforo</b> del frente: elige verde o amarillo. Si tiene <b>2 o más barras rojas</b>, busca otra marca.</li>
+  <li><b>Compara siempre por 100 g</b> (o 100 ml), no por porción: cada marca usa porciones distintas.</li>
+  <li><b>Lee el primer ingrediente:</b> es lo que más tiene. En pan y tostadas debe decir <i>harina integral</i>; si dice <i>harina de trigo</i> o <i>azúcar</i> primero, no es integral.</li>
+  <li><b>Azúcares:</b> menos de 5 g por 100 g. Ojo con nombres escondidos: jarabe, glucosa, fructosa, maltodextrina.</li>
+  <li><b>Sodio:</b> menos de 400 mg por 100 g en lo salado; menos de 120 mg es "bajo en sal".</li>
+  <li><b>Grasas trans: 0 g.</b> Evita "aceite de palma" o "grasa vegetal hidrogenada" entre los primeros ingredientes.</li>
+  <li><b>Fibra:</b> en pan, avena y tostadas, más de 6 g por 100 g es buena fuente.</li>
+  <li><b>Lo fresco no tiene etiqueta y es lo mejor:</b> carnes sin marinar, verduras, frutas, huevos, menestras secas.</li>
+</ul></details>`;
+// Consejos para lo que se compra fresco (sin etiqueta)
+const GUIA = {
+  muslo: 'Quítale la piel antes de cocinar (ahí está casi toda la grasa). Evita el pollo "marinado" o "inyectado": viene con sal y fosfatos.',
+  pierna: 'Quítale la piel antes de cocinar. Evita el pollo marinado o inyectado (trae sal añadida).',
+  pechuga: 'La pechuga sin piel es la parte más magra del pollo. Mejor fresca que apanada o marinada.',
+  molida: 'Pide molida "especial" o que te muelan pulpa en el momento: la molida común puede tener 20 % de grasa.',
+  pulpa: 'Pulpa redonda o bola: cortes magros. Quita la grasa visible.',
+  bistec: 'Elige bistec sin bordes de grasa o retíralos antes de cocinar.',
+  chuleta: 'Chuleta delgada y sin el borde de grasa; a la plancha, no frita.',
+  cerdo: 'Pierna de cerdo, el corte más magro. Evita costilla y tocino.',
+  tilapia: 'Fresca o congelada al natural, nunca apanada ni "lista para freír". Debe oler a mar, no a amoníaco.',
+  huevo: 'Cualquier huevo sirve: el color de la cáscara no cambia lo nutritivo. La cubeta de 30 sale más barata por unidad.',
+  papa: 'Firmes, sin brotes ni partes verdes.', verde: 'Bien verde y firme.', maduro: 'Amarillo con pintas negras; si está muy negro tiene más azúcar.',
+  yuca: 'Que se vea blanca por dentro al partirla, sin vetas.', tomate: 'Rojo y firme.', cebolla: 'Firme y seca.',
+  lechuga: 'Hojas firmes y verdes.', aguacate: 'Que ceda un poco al apretar.', limon: 'Pesado para su tamaño (más jugo).',
+  guineo: 'Mejor amarillo con puntas verdes: dura más y tiene menos azúcar.', papaya: 'Que ceda un poco al apretar.',
+  pina: 'Que huela dulce en la base.', mandarina: 'Pesada para su tamaño.', frutilla: 'Rojas y sin partes blandas; lávalas recién antes de comer.',
+  lenteja: 'La lenteja seca es mucho más barata que la cocinada en funda o lata y no tiene sal añadida.',
+  sal: 'Sal yodada. La meta es menos de 1 cucharadita al día por persona, contando la de las comidas.',
+  azucar: 'Úsala lo menos posible: lo ideal es acostumbrarse al té y al café sin azúcar.',
+  ajo: 'El ajo fresco tiene más sabor; así se usa menos sal.', comino: 'Las especias dan sabor sin sal: comino, orégano, ajo, achiote.',
+};
+// Productos con etiqueta: comparados con la tabla nutricional de su foto en supermaxi.com (dic 2026)
+const SUPER = /*SUPER-INICIO*/{"panmolde": {"tip": "Que el primer ingrediente sea <b>harina integral</b>, con más de 5 g de fibra y menos de 5 g de azúcar por 100 g. Ninguno de los panes de molde baja de \"medio en sal\": no pases de 2 rebanadas por comida.", "op": [{"n": "Pan Integral Medio Molde MODERNA 350 g", "pr": "1.48", "p": {"kcal": 271, "prot": 8.5, "fibra": 5.1, "sodio": 508, "azucar": 3.4, "grasa": 5.1}, "best": 1, "nota": "El más barato, primer ingrediente harina integral y poca azúcar."}, {"n": "Pan Gourmet 5 Cereales MODERNA 350 g", "pr": "1.94", "p": {"kcal": 291, "prot": 10.1, "fibra": 6.3, "sodio": 418, "azucar": 3.8, "grasa": 7.6}, "nota": "Más fibra y menos sal, pero lleva aceite de palma."}, {"n": "Molde Integral Clásico SUPÁN 600 g", "pr": "2.11", "p": {"kcal": 267, "prot": 11.7, "fibra": 5.0, "sodio": 533, "azucar": 5.0, "grasa": 3.3}, "nota": "Buena opción, aunque es el más salado."}, {"n": "Pan Molde 9 Cereales BRAUN 500 g", "pr": "2.89", "p": {"kcal": 286, "prot": 11.4, "fibra": 5.7, "sodio": 457, "azucar": 10.0, "grasa": 5.0}, "bad": 1, "nota": "Tiene el doble de azúcar que los demás (10 g)."}]}, "salmas": {"tip": "Busca las <b>horneadas</b>, con menos de 400 mg de sodio por 100 g. Las salmas comunes de harina blanca son galleta salada: dan poca fibra.", "op": [{"n": "Salmas Horneadas Camote y Zanahoria SANNISIMO 126 g", "pr": "2.90", "p": {"kcal": 390, "prot": 7.6, "fibra": 9.3, "sodio": 367, "azucar": 4.6, "grasa": 3.1}, "best": 1, "nota": "De maíz, con mucha fibra y poca grasa."}, {"n": "Salmas Horneadas de Maíz SANNISIMO 144 g", "pr": "2.73", "nota": "Sin gluten. La foto de la tienda no muestra la tabla: revisa la etiqueta en percha."}]}, "grile": {"tip": "Elige las <b>integrales</b>: tienen 4 veces más fibra que las naturales y menos sal.", "op": [{"n": "Mini Tostadas Integrales GRILÉ 120 g", "pr": "1.55", "p": {"kcal": 400, "prot": 5, "fibra": 10, "sodio": 450, "azucar": 5.0, "grasa": 6.25}, "best": 1, "nota": "Primer ingrediente harina integral."}, {"n": "Mini Tostadas Natural GRILÉ 120 g", "pr": "1.53", "p": {"kcal": 400, "prot": 15, "fibra": 2.5, "sodio": 600, "azucar": 2.5, "grasa": 3.75}, "bad": 1, "nota": "Poca fibra y alto en sal."}]}, "avena": {"tip": "La avena debe tener un solo ingrediente: <b>avena</b>. Las instantáneas de sabores traen azúcar y cuestan 5 veces más.", "op": [{"n": "Avena En Hojuelas LA PRADERA 500 g", "pr": "0.78", "p": {"kcal": 400, "prot": 12.5, "fibra": 2.5, "sodio": 0, "azucar": 0, "grasa": 7.5}, "best": 1, "nota": "100 % avena, sin azúcar y la más barata."}, {"n": "Avena Hojuelones QUAKER 300 g", "pr": "1.65", "p": {"kcal": 400, "prot": 11.4, "fibra": 8.6, "sodio": 0, "azucar": 0, "grasa": 8.6}, "nota": "100 % avena; la etiqueta declara más fibra."}, {"n": "Avena Instantánea de sabores (manzana, banano)", "pr": "4.79", "bad": 1, "nota": "Más cara y con azúcar o endulzantes añadidos."}]}, "yogur": {"tip": "Que diga <b>natural sin azúcar</b> y que los ingredientes sean solo leche y cultivos. El de sabores (frutilla, durazno) suele tener 10–15 g de azúcar.", "op": [{"n": "Yogur Natural Sin Azúcar CHIVERIA 910 g", "pr": "3.61", "p": {"kcal": 54, "prot": 2.7, "sodio": 57, "azucar": 2.7, "grasa": 2.7}, "liq": 1, "best": 1, "nota": "Solo leche y probióticos; el más barato por kilo."}, {"n": "Yogurt Natural Sin Azúcar EL PINO 1 kg", "pr": "4.01", "p": {"kcal": 56, "prot": 3.2, "sodio": 40, "azucar": 2.8, "grasa": 2.8}, "liq": 1, "nota": "Solo leche y fermento."}, {"n": "Yogurt Griego Natural Sin Azúcar ROSSI 400 g", "pr": "2.76", "p": {"kcal": 100, "prot": 6, "sodio": 45, "azucar": 3, "grasa": 7}, "liq": 1, "nota": "Doble de proteína, pero más grasa saturada."}]}, "queso": {"tip": "El queso fresco suele ser <b>alto en sal</b>: compara el sodio y usa porciones pequeñas (una tajada de 30 g). Si alguien tiene la presión alta, prefiere ricotta o quesillo sin sal.", "op": [{"n": "Queso Fresco Cremoso Chagra ROSSI 400 g", "pr": "3.69", "p": {"kcal": 300, "prot": 20, "sodio": 633, "grasa": 23.3}, "best": 1, "nota": "El menos salado de los que tienen tabla, y más proteína."}, {"n": "Queso Fresco FABRILAV 500 g", "pr": "3.64", "p": {"kcal": 267, "prot": 16.7, "fibra": 0, "sodio": 900, "azucar": 3.3, "grasa": 20}, "bad": 1, "nota": "Muy salado: 900 mg de sodio por 100 g."}, {"n": "Queso Fresco REYQUESO", "pr": "2.24", "nota": "La foto de la tienda no muestra la tabla: compara el sodio en percha."}]}, "leche": {"tip": "Semidescremada o descremada, con un solo ingrediente: leche. Los azúcares que marca (unos 4–5 g) son de la propia leche, no añadidos.", "op": [{"n": "Leche Semidescremada LA ORIGINAL 1 L", "pr": "1.09", "p": {"kcal": 50, "prot": 3.3, "sodio": 113, "azucar": 4.6, "grasa": 2.1}, "liq": 1, "best": 1, "nota": "La más barata, solo leche."}, {"n": "Leche Semidescremada TRÜ 6 × 200 ml", "pr": "2.53", "p": {"kcal": 45, "prot": 3.5, "sodio": 63, "azucar": 4.5, "grasa": 1.5}, "liq": 1, "nota": "Menos sodio, pero más cara por litro."}]}, "atun": {"tip": "Siempre <b>en agua</b>, no en aceite. Compara el sodio: entre marcas va de 45 a 470 mg por 100 g. Escúrrelo bien antes de usarlo.", "op": [{"n": "Atún Lomitos En Agua LA ORIGINAL 180 g", "pr": "1.14", "p": {"kcal": 109, "prot": 25.5, "fibra": 0, "sodio": 227, "azucar": 0, "grasa": 0}, "best": 1, "nota": "Buena proteína, sodio moderado y barato."}, {"n": "Atún Light reducido en sodio (Van Camp’s) 3 × 80 g", "pr": "2.68", "p": {"kcal": 127, "prot": 27.3, "fibra": 0, "sodio": 45, "azucar": 0, "grasa": 0.9}, "nota": "El menos salado: el ideal para presión alta o riñones."}, {"n": "Atún Lomitos En Agua REAL 140 g", "pr": "1.53", "p": {"kcal": 109, "prot": 25.5, "fibra": 0, "sodio": 364, "azucar": 0, "grasa": 0.9}}, {"n": "Atún Lomitos En Agua SUPERMAXI 180 g", "pr": "1.10", "p": {"kcal": 91, "prot": 23.6, "fibra": 0, "sodio": 473, "azucar": 0, "grasa": 0}, "bad": 1, "nota": "El doble de sodio que LA ORIGINAL al mismo precio."}]}, "frejol": {"tip": "El fréjol <b>seco</b> (en funda) no tiene sal ni aceite y sale mucho más barato; remójalo la noche anterior. El de lata ya viene con sal y aceite.", "op": [{"n": "Menestra De Fréjol Rojo SUPERMAXI lata 425 g", "pr": "1.67", "p": {"kcal": 123, "prot": 5.4, "sodio": 454, "azucar": 0.8, "grasa": 6.2}, "bad": 1, "nota": "Viene con sal y aceite añadidos: prefiere el seco."}]}, "pasta": {"tip": "Busca la que tenga <b>tomate como primer ingrediente</b>, sin azúcar ni glutamato. Más barato y sano: licuar 2 tomates con un poco de cebolla.", "op": [{"n": "Pasta De Tomate EL SABOR 150 g", "pr": "1.23", "p": {"kcal": 30, "prot": 0, "sodio": 364, "azucar": 6.1, "grasa": 0}, "bad": 1, "nota": "Primer ingrediente agua; lleva glutamato y conservantes aunque dice \"sin preservantes\"."}, {"n": "Pasta/Puré de Tomate GUSTADINA 250 g", "pr": "1.64", "nota": "La foto de la tienda no muestra la tabla: revisa que el primer ingrediente sea tomate."}]}, "aceite": {"tip": "Elige un aceite de <b>un solo tipo</b> (girasol, canola o soya) y evita los que dicen \"oleína de palma\" o \"vegetal\" sin especificar: tienen más grasa saturada. Mide con cuchara, no a chorro.", "op": [{"n": "Aceite de Girasol GIRASOL 4 L", "pr": "10.90", "best": 1, "nota": "100 % girasol, 14 % de grasa saturada. El galón sale más barato por litro."}, {"n": "Aceite Vegetal de Soya ALESOL", "pr": "2.40", "nota": "Soya pura: buena opción en botella pequeña."}, {"n": "Aceite Vegetal SUPERMAXI funda 1 L", "pr": "1.89", "bad": 1, "nota": "Mezcla con oleína de palma: 21 % de grasa saturada."}]}, "achiote": {"tip": "El achiote en aceite es <b>aceite puro</b> (casi 900 kcal por 100 ml) y casi siempre con palma: usa solo una cucharadita. Mejor: el achiote en pepa o en polvo, dorado en tu propio aceite de girasol.", "op": [{"n": "Achiote Líquido LA ORIGINAL 500 ml", "pr": "1.69", "nota": "El de menos grasa saturada de los tres (20 g por 100 ml).", "best": 1}, {"n": "Achiote En Aceite LA FAVORITA 1 L", "pr": "3.49", "bad": 1, "nota": "Lleva oleína de palma y BHT."}]}, "arroz": {"tip": "El <b>arroz integral</b> tiene más fibra y sube menos el azúcar en sangre: muy recomendado si alguien tiene diabetes, resistencia a la insulina o estreñimiento. Cocínalo con 2½ tazas de agua por taza y unos 40 minutos.", "op": [{"n": "Arroz Integral SUPERMAXI 1 kg", "pr": "1.91", "p": {"kcal": 378, "prot": 8.9, "sodio": 0, "azucar": 2.2, "grasa": 2.2}, "best": 1, "nota": "El integral más barato por kilo."}, {"n": "Arroz Integral SUPER EXTRA 2 kg", "pr": "3.44", "p": {"kcal": 356, "prot": 6.7, "sodio": 0, "azucar": 0, "grasa": 0}}, {"n": "Arroz blanco RENDIDOR 2 kg", "pr": "3.17", "nota": "Más barato pero sin fibra: si lo usas, porción pequeña y con menestra."}]}, "mote": {"tip": "Compra el mote <b>sin sal</b> y sálalo tú al final, poquito.", "op": [{"n": "Mote Sin Sal LA ORIGINAL 500 g", "pr": "0.90", "best": 1, "nota": "Un solo ingrediente: maíz cocinado."}]}, "lenteja": {"tip": "La lenteja <b>seca</b> es la más barata y no lleva sal: no necesita remojo y se cocina en 25 minutos.", "op": [{"n": "Lenteja SUPERMAXI 1 kg (seca)", "pr": "2.75", "p": {"kcal": 333, "prot": 24.4, "fibra": 5.6, "sodio": 11, "grasa": 0}, "best": 1, "nota": "24 g de proteína por 100 g en seco."}, {"n": "Lenteja Cocinada SEMBRAO 500 g", "pr": "1.59", "p": {"kcal": 144, "sodio": 17, "azucar": 0, "grasa": 0.6}, "nota": "Práctica y sin aditivos, pero rinde 3 veces menos."}]}, "cafe": {"tip": "Que el ingrediente sea solo <b>café</b>. Evita los \"con caramelo\" o los 3 en 1, que traen azúcar.", "op": [{"n": "Café soluble PRES 40 g", "pr": "1.46", "best": 1, "nota": "100 % café."}, {"n": "Café soluble ORO 45 g", "pr": "2.46", "nota": "100 % café liofilizado."}, {"n": "NESCAFÉ Diario 50 g", "pr": "1.54", "bad": 1, "nota": "Lleva caramelo."}]}, "mantequilla": {"tip": "Usa muy poca: solo una capa fina. Que diga \"mantequilla\", no \"margarina\" ni \"grasa vegetal\", y revisa que tenga 0 g de grasas trans."}}/*SUPER-FIN*/;
+function guiaHTML(id) {
+  const g = SUPER[id]; const tip = (g && g.tip) || GUIA[id];
+  if (!tip && !(g && g.op)) return '';
+  const ops = (g && g.op) || [];
+  return `<details class="guia no-print"><summary>${ops.length ? 'Qué marca comprar' : 'Cómo elegir'}</summary><div class="gbox">
+    <div class="tip">${tip || ''}</div>
+    ${ops.map((o) => `<div class="prod ${o.best ? 'best' : ''} ${o.bad ? 'bad' : ''}"><div class="pn">${o.n}${o.pr ? ` · $${o.pr}` : ''}</div>
+      ${o.p ? semHTML(o.p, o.liq) : ''}
+      <div class="sub">${[o.p && o.p.kcal != null ? o.p.kcal + ' kcal' : '', o.p && o.p.prot != null ? o.p.prot + ' g proteína' : '', o.p && o.p.fibra != null ? o.p.fibra + ' g fibra' : '', o.p && o.p.sodio != null ? o.p.sodio + ' mg sodio' : '', o.p && o.p.azucar != null ? o.p.azucar + ' g azúcar' : ''].filter(Boolean).join(' · ')}${o.p ? ` (por 100 ${o.liq ? 'ml' : 'g'})` : ''}</div>
+      ${o.nota ? `<div class="sub">${o.nota}</div>` : ''}</div>`).join('')}
+  </div></details>`;
 }
 function kg(n) { const w = Math.floor(n), r = n - w; const q = r > 0.7 ? '¾' : r > 0.4 ? '½' : r > 0.1 ? '¼' : ''; return `${w || ''}${w && q ? ' ' : ''}${q} kg`.trim(); }
 function fmtPacks(ing, n) {
@@ -1379,7 +1473,7 @@ const chip = (k, v, on, pos) => `<label class="chip ${pos ? 'pos' : ''} ${on ? '
 function initForm() {
   const s = st.settings;
   $('#store').innerHTML = Object.entries(SUPERMERCADOS).map(([k, v]) => `<option value="${k}">${v.n}</option>`).join('');
-  $('#store').value = s.store; $('#budget').value = s.budget; $('#mode').value = st.mode;
+  $('#store').value = s.store; $('#budget').value = s.budget; $('#peopleN').value = Object.keys(st.members).length || 2;
   $('#days').value = s.days; $('#maxTime').value = s.maxTime;
   $('#comidas').innerHTML = Object.entries(COMIDAS).map(([k, v]) => chip(k, v, s.comidas.includes(k), 1)).join('');
   $('#mcarb').innerHTML = chip('mcarb', 'Merienda con algo de carbohidrato', s.mcarb, 1);
@@ -1391,7 +1485,7 @@ function readForm() {
   const s = st.settings;
   s.store = $('#store').value;
   s.budget = Math.max(1, parseFloat($('#budget').value) || 0);
-  const mode = $('#mode').value; const modeChanged = mode !== st.mode; st.mode = mode;
+  const modeChanged = false;
   s.maxTime = parseInt($('#maxTime').value, 10);
   const bases = checked('#bases');
   s.bases = bases.length ? bases : ['b-molde'];
@@ -1481,7 +1575,7 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 // Quiénes comen (barra lateral) y selector de persona en modo "uno por persona"
 function renderWho() {
   const ms = Object.values(st.members);
-  $('#budgetLbl').textContent = st.mode === 'cada' ? 'Presupuesto por persona' : 'Presupuesto (USD)';
+  $('#budgetLbl').textContent = 'Presupuesto semanal (USD)';
   $('#whoBox').innerHTML = ms.length
     ? ms.map((m) => `${esc(m.nombre)} · ${memNut(m).kcal} kcal/día`).join('<br>') + '<br><a class="vr" data-tab="perfil">Ver tests y planes</a>'
     : 'Nadie ha hecho el test todavía.';
@@ -1727,7 +1821,7 @@ const TEST = [
   { t: '¿Qué quieres lograr?', r: (d) => `<div class="opts">${Object.entries(OBJ).map(([k, v]) => radio('obj', k, v, d.obj)).join('')}</div>`,
     w: (d) => ((d.obj = val('obj')) ? null : 'Elige una opción.') },
   { t: '¿Tienes alguna de estas condiciones?', l: 'Marca todas las que apliquen. Si no tienes ninguna, sigue.', r: (d) => `<div class="chips">${Object.entries(SALUD)
-      .filter(([k]) => d.sexo === 'm' || !['embarazo', 'lactancia'].includes(k)).map(([k, v]) => check('salud', k, v, (d.salud || []).includes(k))).join('')}</div>`,
+      .filter(([k]) => d.sexo === 'm' || !['embarazo', 'lactancia', 'sop'].includes(k)).map(([k, v]) => check('salud', k, v, (d.salud || []).includes(k))).join('')}</div>`,
     w: (d) => { d.salud = vals('salud'); return null; } },
   { t: '¿Alergias o intolerancias?', l: 'Lo que marques no aparecerá en tu menú.', r: (d) => `<div class="chips">${Object.entries(ALERG).map(([k, v]) => check('alerg', k, v, (d.alerg || []).includes(k))).join('')}</div>`,
     w: (d) => { d.alerg = vals('alerg'); return null; } },
@@ -1799,18 +1893,16 @@ function showHogar(mem) {
   onb(`<h1>¿Para quién es el menú?</h1><p class="lead">Puedes cambiarlo después en Perfil.</p>
     <div class="opts">
       ${radio('hg', 'solo', 'Solo para mí', 'solo', 'Tu menú y tu lista de compras')}
-      ${radio('hg', 'casa', 'Para mi casa', '', 'Creas tu casa y compartes un código para que los demás se unan con su cuenta, o agregas personas sin cuenta')}
+      ${radio('hg', 'casa', 'Para mi familia', '', 'Un solo menú y una sola compra para todos; a cada uno le toca su porción. Compartes un código para que se unan con su cuenta o agregas personas sin cuenta')}
       ${radio('hg', 'unir', 'Unirme a una casa', '', 'Alguien ya creó la casa y te pasó su código')}
     </div>
     <div id="joinBox" class="hidden"><label class="f">Código de la casa</label><input type="text" id="hCode" maxlength="6" autocapitalize="characters" style="text-transform:uppercase;letter-spacing:.15em"></div>
-    <div id="modeBox" class="hidden"><label class="f">¿Cómo quieren el menú?</label><div class="opts">
-      ${radio('md', 'casa', 'Un menú para toda la casa', 'casa', 'Mismos platos, una sola compra (más barato); a cada uno le toca su porción')}
-      ${radio('md', 'cada', 'Un menú para cada persona', '', 'Cada uno con sus propios platos y su lista')}</div></div>
+
     <div class="err" id="hErr"></div>
     <div class="navbtns"><button class="btn primary" id="hOk">Continuar</button></div>`);
   const sync = () => {
     const v = val('hg');
-    $('#joinBox').classList.toggle('hidden', v !== 'unir'); $('#modeBox').classList.toggle('hidden', v !== 'casa');
+    $('#joinBox').classList.toggle('hidden', v !== 'unir');
     $('#onbCard').querySelectorAll('.opt input').forEach((o) => o.closest('.opt').classList.toggle('on', o.checked));
   };
   $('#onbCard').querySelectorAll('.opt input').forEach((o) => o.addEventListener('change', sync));
@@ -1825,7 +1917,7 @@ function showHogar(mem) {
         await Cloud.setUser(sess.uid, { hid: code, nombre: sess.nombre });
         adopt(h, code); syncTest(); save();
       } else {
-        const data = pack({ ...st, plans: { casa: [] }, members: { [mem.id]: mem }, mode: v === 'casa' ? val('md') : 'casa', owner: sess.uid, memberUids: [sess.uid], updatedAt: Date.now() });
+        const data = pack({ ...st, plans: { casa: [] }, members: { [mem.id]: mem }, mode: 'casa', owner: sess.uid, memberUids: [sess.uid], updatedAt: Date.now() });
         const code = await Cloud.createHogar(data);
         await Cloud.setUser(sess.uid, { hid: code, nombre: sess.nombre });
         adopt({ ...data, code }, code); syncTest(); save();
@@ -1848,16 +1940,13 @@ function renderPerfil() {
       <button class="btn block" id="logout">Cerrar sesión</button></div>
     <div class="card pad"><h2>Mi casa</h2>
       ${st.code ? `<div class="sub">Código para que otra persona se una desde su cuenta:</div><div class="code">${esc(st.code)}</div>` : ''}
-      <label class="f">Menú</label>
-      <select id="pMode"><option value="casa">Uno para toda la casa (una sola compra)</option><option value="cada">Uno para cada persona</option></select>
+      <p class="sub">Un solo menú y una sola compra para todos, sin que sobre ni se dañe nada. A cada persona le toca su porción según su test.</p>
       <button class="btn block" id="addMem">Agregar persona sin cuenta</button>
       <div class="sub" style="margin-top:8px">Para niños o quien no tenga celular: haces el test por ellos.</div></div>
     ${ms.map((m) => `<div class="card pad"><h2>${esc(m.nombre)}${m.uid && sess && m.uid === sess.uid ? ' (tú)' : ''}</h2>
       <div class="sub">${m.sexo === 'h' ? 'Hombre' : 'Mujer'} · ${m.edad} años · ${m.peso} kg · ${m.alt} cm · ${OBJ[m.obj]}</div>
       ${planHTML(m)}
       <div class="navbtns"><button class="btn sm" data-retest="${m.id}">Rehacer test</button>${m.uid && sess && m.uid === sess.uid ? '' : `<button class="btn sm" data-rmmem="${m.id}">Quitar</button>`}</div></div>`).join('')}`;
-  $('#pMode').value = st.mode;
-  $('#pMode').onchange = (e) => { st.mode = e.target.value; ui.who = null; save(); initForm(); if (!st.plan.length) generate(); else render(); toast(st.mode === 'cada' ? 'Ahora cada persona tiene su menú.' : 'Ahora hay un solo menú para la casa.'); };
   $('#logout').onclick = logout;
   $('#addMem').onclick = () => showTest({ id: newId(), cancel: () => { enterApp(); openTab('perfil'); } }, (mem) => { st.members[mem.id] = mem; syncTest(); save(); enterApp(); openTab('perfil'); generate(); toast(`Listo: ${mem.nombre} ya está en el menú.`); });
 }
