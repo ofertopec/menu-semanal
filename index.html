@@ -159,6 +159,9 @@
   }
   .toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 10px; font-size: 14px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 30; }
   .toast.show { opacity: 1; }
+  .vr { color: var(--accent, #2f7a55); cursor: pointer; font-weight: 600; text-decoration: underline; }
+  .thumbs { display: flex; gap: 8px; margin: 0 0 14px; }
+  .thumbs .ph { width: 72px; height: 56px; border-radius: 10px; background-size: cover; background-position: center; flex: none; }
   .part { display: flex; align-items: center; gap: 6px; padding: 2px 0; min-width: 0; }
   .part .pi { width: 20px; flex: none; text-align: center; }
   .part .t { font-weight: 600; font-size: 15px; }
@@ -250,7 +253,7 @@
   <!-- RECETAS -->
   <section id="view-recetas" class="hidden">
     <div class="toolbar">
-      <input type="text" id="rq" placeholder="Buscar receta o ingrediente…">
+      <input type="text" id="rq" placeholder="Buscar plato o ingrediente…">
       <select id="rp" style="max-width:200px"></select>
       <span class="sub" id="rcount"></span>
     </div>
@@ -812,9 +815,9 @@ function mealHTML(sl) {
   const ks = partsOf(sl.m).filter((k) => sl.x[k]);
   const main = P[sl.x[ks[0]]];
   return `<div class="meal">
-    <div class="info">${foto(P[sl.x.prot] || main)}<div style="min-width:0">
-      <div class="ml">${COMIDAS[sl.m]} · <span class="price">${money(plateCost(sl))} / persona</span></div>
-      ${ks.map((k) => `<div class="part"><span class="pi">${KICON[k]}</span><span class="t" data-open="${sl.x[k]}">${P[sl.x[k]].n}</span><button class="sw" data-swap="${sl.i}" data-k="${k}" title="Cambiar">↻</button></div>`).join('')}
+    <div class="info">${mealPhoto(sl)}<div style="min-width:0">
+      <div class="ml">${COMIDAS[sl.m]} · <span class="price">${money(plateCost(sl))} / persona</span> · <a class="vr" data-meal="${sl.i}">Ver receta</a></div>
+      ${ks.map((k) => `<div class="part"><span class="pi">${KICON[k]}</span><span class="t" data-meal="${sl.i}">${P[sl.x[k]].n}</span><button class="sw" data-swap="${sl.i}" data-k="${k}" title="Cambiar">↻</button></div>`).join('')}
     </div></div>
     <div class="acts"><button class="btn sm lock ${sl.lock ? 'on' : ''}" data-lock="${sl.i}" title="Fijar: no cambia al regenerar ni al ajustar">${sl.lock ? 'Fijado' : 'Fijar'}</button></div>
   </div>`;
@@ -872,6 +875,54 @@ function fmtRecipeQty(ing, q) {
   }
   return qtyU(q, ing.ru);
 }
+
+const mainOf = (sl) => P[sl.x.prot] || P[sl.x.huevo] || P[Object.values(sl.x)[0]];
+function mealPhoto(sl) {
+  const x = mainOf(sl);
+  return fotoOf(x) ? `<div class="ph" style="background-image:url('${fotoOf(x)}')" data-meal="${sl.i}"></div>`
+    : `<div class="ph" data-meal="${sl.i}">${x ? KICON[x.k] : '🍽'}</div>`;
+}
+// Orden de cocina: lo que más tarda primero; en el desayuno la bebida y el pan antes que los huevos
+function cookOrder(sl) {
+  const ks = partsOf(sl.m).filter((k) => sl.x[k]);
+  if (sl.m === 'desayuno') return ['bebida', 'base', 'huevo'].filter((k) => ks.includes(k));
+  const hot = ks.filter((k) => k !== 'ens').sort((a, b) => (P[sl.x[b]].t || 0) - (P[sl.x[a]].t || 0));
+  return [...hot, ...ks.filter((k) => k === 'ens')];
+}
+const mealTitle = (sl) => partsOf(sl.m).filter((k) => sl.x[k]).map((k, j) => { const n = P[sl.x[k]].n; return j ? n.charAt(0).toLowerCase() + n.slice(1) : n; })
+  .reduce((a, n, j, arr) => a + (j === 0 ? n : j === arr.length - 1 ? ' y ' + n : ', ' + n), '');
+const SHORT = { huevo: 'Huevos', base: 'Pan', bebida: 'Bebida', prot: 'Proteína', carb: 'Acompañante', ens: 'Ensalada' };
+function mealIngredients(sl) {
+  const n = st.settings.people; const tot = {};
+  for (const k of partsOf(sl.m)) {
+    const x = P[sl.x[k]]; if (!x) continue;
+    for (const [iid, q] of Object.entries(x.i)) tot[iid] = (tot[iid] || 0) + q * fac(sl.m, k) * n;
+  }
+  return Object.entries(tot).sort((a, b) => SECCIONES.indexOf(INGREDIENTES[a[0]].s) - SECCIONES.indexOf(INGREDIENTES[b[0]].s));
+}
+function openMeal(i) {
+  const sl = st.plan[i]; if (!sl) return; const n = st.settings.people;
+  const order = cookOrder(sl); const main = mainOf(sl);
+  const time = Math.max(...order.map((k) => P[sl.x[k]].t || 0));
+  const steps = order.flatMap((k) => P[sl.x[k]].s.map((t) => `<li><b>${SHORT[k] === 'Proteína' || SHORT[k] === 'Acompañante' ? P[sl.x[k]].n : SHORT[k]}:</b> ${t}</li>`));
+  const serve = sl.m === 'desayuno' ? 'Sirve los huevos calientes con el pan y la bebida.' : (sl.x.carb ? 'Sirve en el mismo plato: la proteína, el acompañante y la ensalada a un lado.' : 'Sirve la proteína caliente con la ensalada a un lado.');
+  const thumbs = order.map((k) => P[sl.x[k]]).filter((x) => fotoOf(x) && x !== main)
+    .map((x) => `<div class="ph" style="background-image:url('${fotoOf(x)}')" title="${x.n}"></div>`).join('');
+  const cred = order.map((k) => P[sl.x[k]]).filter((x) => CREDITOS[x.id])
+    .map((x) => `${CREDITOS[x.id].a.split(' (')[0]}${CREDITOS[x.id].l ? ' (' + CREDITOS[x.id].l + ')' : ''}`).join(' · ');
+  openModal(`${fotoOf(main) ? `<div class="ph hero" style="background-image:url('${fotoOf(main)}')"></div>` : ''}
+    <div class="hd"><div><div class="sub">${DIAS[sl.d]} · ${COMIDAS[sl.m]}</div><h2>${mealTitle(sl)}</h2>
+      <div class="meta"><span class="price">${money(plateCost(sl))} / persona</span>${time ? `<span>⏱ unos ${time} min</span>` : ''}</div></div>
+      <button class="x" data-close>×</button></div>
+    <div class="bd">
+      ${thumbs ? `<div class="thumbs">${thumbs}</div>` : ''}
+      <h3 style="margin-top:0">Ingredientes para ${n} ${n === 1 ? 'persona' : 'personas'}</h3>
+      ${mealIngredients(sl).map(([iid, q]) => `<div class="ing"><span>${INGREDIENTES[iid].n}</span><span>${fmtRecipeQty(INGREDIENTES[iid], q)}</span></div>`).join('')}
+      <h3>Preparación</h3>
+      <ol class="steps">${steps.join('')}<li><b>Servir:</b> ${serve}</li></ol>
+      ${cred ? `<p class="sub">Fotos de Wikimedia Commons: ${cred}.</p>` : ''}
+    </div>`);
+}
 function openRecipe(id) {
   const x = P[id]; if (!x) return; const n = st.settings.people;
   const bad = !allowed(x);
@@ -910,19 +961,18 @@ function openSwap(i, k) {
         </div>`).join('') || '<div class="empty">No hay otras opciones con tus filtros.</div>'}</div></div>`);
 }
 function renderRecetas() {
-  const q = ($('#rq').value || '').toLowerCase(); const k = $('#rp').value;
-  const list = PARTES.filter((x) => (!k || x.k === k) &&
-    (!q || x.n.toLowerCase().includes(q) || Object.keys(x.i).some((id) => INGREDIENTES[id].n.toLowerCase().includes(q))));
-  $('#rcount').textContent = `${list.length} preparaciones ecuatorianas`;
-  $('#rgrid').innerHTML = Object.keys(KINDS).map((kk) => {
-    const its = list.filter((x) => x.k === kk).sort((a, b) => partCost(a.id) - partCost(b.id));
-    if (!its.length) return '';
-    return `<h3 style="grid-column:1/-1">${KICON[kk]} ${KINDS[kk]}</h3>` + its.map((x) => `
-      <div class="card rcard" data-open="${x.id}">${foto(x)}<div class="rb">
-        <div class="t">${x.n}</div>
-        <div class="meta"><span class="price">${money(partCost(x.id))} / persona</span>${x.t ? `<span>⏱ ${x.t} min</span>` : ''}${x.p ? `<span class="tag">${PROTEINAS[x.p]}</span>` : ''}</div>
-      </div></div>`).join('');
-  }).join('');
+  const q = ($('#rq').value || '').toLowerCase(); const m = $('#rp').value;
+  if (!st.plan.length) { $('#rcount').textContent = ''; $('#rgrid').innerHTML = `<div class="card empty" style="grid-column:1/-1">Primero crea tu menú: aquí verás una receta por cada desayuno, almuerzo y merienda.</div>`; return; }
+  const list = st.plan.map((sl, i) => ({ ...sl, i })).filter((sl) => (!m || sl.m === m) &&
+    (!q || mealTitle(sl).toLowerCase().includes(q) || mealIngredients(sl).some(([id]) => INGREDIENTES[id].n.toLowerCase().includes(q))));
+  $('#rcount').textContent = `${list.length} ${list.length === 1 ? 'receta' : 'recetas'} de tu menú`;
+  const byDay = {}; list.forEach((sl) => (byDay[sl.d] ||= []).push(sl));
+  $('#rgrid').innerHTML = Object.keys(byDay).map((d) => `<h3 style="grid-column:1/-1">${DIAS[d]}</h3>` + byDay[d].map((sl) => `
+      <div class="card rcard" data-meal="${sl.i}">${mealPhoto(sl)}<div class="rb">
+        <div class="sub">${COMIDAS[sl.m]}</div>
+        <div class="t">${mealTitle(sl)}</div>
+        <div class="meta"><span class="price">${money(plateCost(sl))} / persona</span><span>⏱ unos ${Math.max(...Object.values(sl.x).map((id) => P[id].t || 0))} min</span></div>
+      </div></div>`).join('')).join('');
 }
 function renderPrecios() {
   const q = ($('#pq').value || '').toLowerCase(); const o = st.prices[st.settings.store] || {};
@@ -965,7 +1015,7 @@ function initForm() {
   const ev = { pollo: 'Pollo', res: 'Res', cerdo: 'Cerdo', pescado: 'Pescado' };
   $('#evitar').innerHTML = Object.entries(ev).map(([k, v]) => chip(k, v, s.evitar.includes(k))).join('');
   $('#alerg').innerHTML = Object.entries(ALERGENOS).map(([k, v]) => chip(k, v, s.alerg.includes(k))).join('');
-  $('#rp').innerHTML = '<option value="">Todo</option>' + Object.entries(KINDS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
+  $('#rp').innerHTML = '<option value="">Todas las comidas</option>' + Object.entries(COMIDAS).map(([k, v]) => `<option value="${k}">${v}</option>`).join('');
 }
 const checked = (sel) => [...document.querySelectorAll(sel + ' input:checked')].map((x) => x.value);
 function readForm() {
@@ -1001,13 +1051,14 @@ document.addEventListener('change', (e) => {
   }
 });
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-open],[data-swap],[data-lock],[data-pick],[data-close],[data-tab]');
+  const t = e.target.closest('[data-meal],[data-open],[data-swap],[data-lock],[data-pick],[data-close],[data-tab]');
   if (!t) { if (e.target === $('#modalBg')) closeModal(); return; }
   if (t.dataset.tab) {
     document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b === t));
     ['menu', 'lista', 'recetas', 'precios'].forEach((v) => $('#view-' + v).classList.toggle('hidden', v !== t.dataset.tab));
     window.scrollTo(0, 0);
   }
+  if (t.dataset.meal) openMeal(+t.dataset.meal);
   if (t.dataset.open) openRecipe(t.dataset.open);
   if (t.dataset.swap) openSwap(+t.dataset.swap, t.dataset.k);
   if (t.dataset.lock) { const sl = st.plan[+t.dataset.lock]; sl.lock = !sl.lock; save(); render(); }
